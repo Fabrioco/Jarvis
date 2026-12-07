@@ -1,167 +1,404 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
-import Voice from '@react-native-voice/voice';
 import * as Speech from 'expo-speech';
 import * as SecureStore from 'expo-secure-store';
-import { io, Socket } from 'socket.io-client';
+import Constants from 'expo-constants';
+import { io } from 'socket.io-client';
 
-import { usePreferences } from '@/lib/preferences';
+const DEBUG = true;
+const log = (...args: any[]) => DEBUG && console.log('[useVoice]', new Date().toISOString(), ...args);
+const logError = (...args: any[]) => DEBUG && console.error('[useVoice ERROR]', new Date().toISOString(), ...args);
 
-type ChatMessage = {
-  id: string;
-  role: 'user' | 'assistant';
-  content: string;
-  createdAt: string;
+type SpeechRecognitionModuleLike = {
+  getPermissionsAsync: () => Promise<{ granted?: boolean }>;
+  requestPermissionsAsync: () => Promise<{ granted?: boolean }>;
+  start: (options: Record<string, unknown>) => void;
+  stop: () => void;
+  abort: () => void;
+  addListener: (event: string, cb: (event?: any) => void) => any;
+  removeAllListeners: (event: string) => void;
 };
 
+function getSpeechRecognitionModule(): SpeechRecognitionModuleLike | null {
+  try {
+    // Check native module first to avoid importing the package JS (which throws in Expo Go / missing native build).
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { requireOptionalNativeModule } = require('expo-modules-core') as {
+      requireOptionalNativeModule?: (name: string) => unknown;
+    };
+    const native = requireOptionalNativeModule?.('ExpoSpeechRecognition');
+    if (!native) return null;
+
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const mod = require('expo-speech-recognition') as { ExpoSpeechRecognitionModule?: SpeechRecognitionModuleLike };
+    return mod?.ExpoSpeechRecognitionModule ?? null;
+  } catch (err) {
+    log('Speech recognition native module unavailable:', err);
+    return null;
+  }
+}
+
 export function useVoice() {
-  const { reduceAnimations } = usePreferences();
+  const isExpoGo = Constants.appOwnership === 'expo';
   const [isListening, setIsListening] = useState(false);
   const [transcript, setTranscript] = useState('');
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isConnected, setIsConnected] = useState(false);
+  const [permissionsGranted, setPermissionsGranted] = useState(false);
 
   const transcriptRef = useRef('');
-  const socketRef = useRef<Socket | null>(null);
+  const socketRef = useRef<any>(null);
+  const isMountedRef = useRef(true);
+  const initErrorRef = useRef<string | null>(null);
+  const speechModuleRef = useRef<SpeechRecognitionModuleLike | null>(null);
 
-  // Define callbacks first using useRef to avoid declaration order issues
-  const onSpeechStart = useRef<() => void>(() => {
-    setIsListening(true);
-    setError(null);
-  });
-
-  const onSpeechEnd = useRef<() => void>(() => {
-    setIsListening(false);
-  });
-
-  const onSpeechError = useRef<(e: any) => void>((e: any) => {
-    console.error('Voice error:', e);
-    setError(e.error?.message || 'Erro de reconhecimento de voz');
-    setIsListening(false);
-  });
-
-  const onSpeechResults = useRef<(e: any) => void>((e: any) => {
-    const results = e.value || [];
-    if (results.length > 0) {
-      const finalText = results[0];
-      transcriptRef.current = finalText;
-      setTranscript(finalText);
+  const getModule = useCallback(() => {
+    if (!speechModuleRef.current) {
+      speechModuleRef.current = getSpeechRecognitionModule();
     }
-  });
+    return speechModuleRef.current;
+  }, []);
 
-  const onSpeechPartialResults = useRef<(e: any) => void>((e: any) => {
-    const results = e.value || [];
-    if (results.length > 0) {
-      setTranscript(results[0]);
+  // Check permissions
+  const checkPermissions = useCallback(async () => {
+    try {
+      const speechModule = getModule();
+      if (!speechModule) {
+        if (isMountedRef.current) {
+          setPermissionsGranted(false);
+          setError('Reconhecimento de voz indisponível neste build (requer Development Build).');
+        }
+        return;
+      }
+
+      log('Checking permissions...');
+      const permissions = await speechModule.getPermissionsAsync();
+      log('Permissions:', permissions);
+      if (isMountedRef.current) {
+        setPermissionsGranted(permissions.granted === true);
+        if (!permissions.granted) {
+          setError('Permissões de microfone/fala não concedidas');
+        }
+      }
+    } catch (err) {
+      logError('Error checking permissions:', err);
     }
-  });
+  }, [getModule]);
 
-  // Initialize Voice recognition
+  // Request permissions
+  const requestPermissions = useCallback(async () => {
+    try {
+      const speechModule = getModule();
+      if (!speechModule) {
+        if (isMountedRef.current) {
+          setError('Reconhecimento de voz indisponível neste build (requer Development Build).');
+        }
+        return false;
+      }
+
+      log('Requesting permissions...');
+      const permissions = await speechModule.requestPermissionsAsync();
+      log('Permissions after request:', permissions);
+      if (isMountedRef.current) {
+        setPermissionsGranted(permissions.granted === true);
+        if (!permissions.granted) {
+          setError('Permissões de microfone/fala necessárias');
+        }
+      }
+      return permissions.granted === true;
+    } catch (err) {
+      logError('Error requesting permissions:', err);
+      return false;
+    }
+  }, [getModule]);
+
+  // Initialize Speech Recognition
   useEffect(() => {
-    Voice.onSpeechStart = onSpeechStart.current;
-    Voice.onSpeechEnd = onSpeechEnd.current;
-    Voice.onSpeechError = onSpeechError.current;
-    Voice.onSpeechResults = onSpeechResults.current;
-    Voice.onSpeechPartialResults = onSpeechPartialResults.current;
+    isMountedRef.current = true;
+    const speechModule = getModule();
+
+    if (!speechModule) {
+      initErrorRef.current = 'Reconhecimento de voz indisponível neste build (requer Development Build).';
+      return () => {
+        isMountedRef.current = false;
+      };
+    }
+
+    let cancelled = false;
+    log('Initializing Speech Recognition module');
+
+    const onStart = () => {
+      log('onStart event');
+      if (isMountedRef.current && !cancelled) {
+        setIsListening(true);
+        setError(null);
+      }
+    };
+
+    const onSpeechStart = () => {
+      log('onSpeechStart event');
+    };
+
+    const onError = (event: any) => {
+      console.error('[useVoice ERROR]', new Date().toISOString(), 'onError event:', event);
+      const errorMsg = event?.message || event?.error?.message || 'Erro de reconhecimento de voz';
+      console.error('[useVoice ERROR]', new Date().toISOString(), 'Error message:', errorMsg);
+      if (isMountedRef.current && !cancelled) {
+        setError(errorMsg);
+        setIsListening(false);
+      }
+    };
+
+    const onResult = (event: any) => {
+      log('onResult event:', event);
+      const results = event?.results || [];
+      log('Results array:', results);
+      if (results.length > 0) {
+        const finalText = results[0]?.transcript || '';
+        log('Final transcript:', finalText);
+        if (isMountedRef.current && !cancelled) {
+          transcriptRef.current = finalText;
+          setTranscript(finalText);
+        }
+      }
+    };
+
+    const onSpeechEnd = () => {
+      log('onSpeechEnd event');
+      if (isMountedRef.current && !cancelled) {
+        setIsListening(false);
+      }
+    };
+
+    let permissionTimer: ReturnType<typeof setTimeout> | null = null;
+    try {
+      speechModule.addListener('start', onStart);
+      speechModule.addListener('speechstart', onSpeechStart);
+      speechModule.addListener('speechend', onSpeechEnd);
+      speechModule.addListener('error', onError);
+      speechModule.addListener('result', onResult);
+      // Defer to avoid sync setState inside effect body.
+      permissionTimer = setTimeout(() => {
+        void checkPermissions();
+      }, 0);
+    } catch (err) {
+      logError('Failed to initialize speech recognition listeners:', err);
+      initErrorRef.current = 'Falha ao inicializar reconhecimento de voz neste ambiente.';
+    }
 
     return () => {
-      Voice.destroy().catch(console.error);
+      cancelled = true;
+      isMountedRef.current = false;
+      if (permissionTimer) clearTimeout(permissionTimer);
+      log('Cleaning up Speech Recognition listeners');
+      try {
+        speechModule.removeAllListeners('start');
+        speechModule.removeAllListeners('speechstart');
+        speechModule.removeAllListeners('speechend');
+        speechModule.removeAllListeners('error');
+        speechModule.removeAllListeners('result');
+      } catch {
+        // ignore cleanup errors
+      }
     };
-  }, []);
+  }, [checkPermissions, getModule]);
 
   // Initialize socket connection
   const connectSocket = useCallback(async () => {
+    log('Attempting to connect socket...');
     try {
       const token = await SecureStore.getItemAsync('auth_token');
-      const gatewayUrl = await SecureStore.getItemAsync('gateway_url') || 'http://127.0.0.1:20128';
+      const gatewayUrl = await SecureStore.getItemAsync('gateway_url');
 
-      const newSocket = io('http://127.0.0.1:20128', {
-        auth: { token },
+      if (!gatewayUrl) {
+        log('Socket skipped: gateway_url not configured');
+        if (isMountedRef.current) setIsConnected(false);
+        return;
+      }
+
+      log('Socket config:', { token: token ? 'present' : 'missing', gatewayUrl });
+
+      const newSocket = io(gatewayUrl, {
+        auth: token ? { token } : undefined,
         transports: ['websocket', 'polling'],
         reconnection: true,
-        reconnectionAttempts: 5,
+        reconnectionAttempts: 3,
         reconnectionDelay: 1000,
       });
 
       newSocket.on('connect', () => {
-        setIsConnected(true);
-        console.log('Socket connected');
+        log('Socket connected');
+        if (isMountedRef.current) setIsConnected(true);
       });
 
-      newSocket.on('disconnect', (reason) => {
-        setIsConnected(false);
-        console.log('Socket disconnected:', reason);
+      newSocket.on('disconnect', (reason: string) => {
+        log('Socket disconnected:', reason);
+        if (isMountedRef.current) setIsConnected(false);
       });
 
       newSocket.on('chat:message', (msg: any) => {
-        console.log('Received message:', msg);
+        log('Received message:', msg);
+      });
+
+      newSocket.on('connect_error', (err: any) => {
+        log('Socket connect_error:', err?.message || err);
+        if (isMountedRef.current) setIsConnected(false);
       });
 
       socketRef.current = newSocket;
     } catch (err) {
-      console.error('Socket connection error:', err);
+      logError('Socket connection error:', err);
     }
   }, []);
 
   const disconnectSocket = useCallback(() => {
     if (socketRef.current) {
+      log('Disconnecting socket');
       socketRef.current.disconnect();
       socketRef.current = null;
-      setIsConnected(false);
+      if (isMountedRef.current) setIsConnected(false);
     }
   }, []);
 
   // Speech to Text
   const startListening = useCallback(async () => {
-    setError(null);
-    transcriptRef.current = '';
-    setTranscript('');
+    log('=== startListening called ===');
+    if (isMountedRef.current) setError(null);
 
     try {
-      await Voice.start('pt-BR');
-    } catch (err) {
-      console.error('Start listening error:', err);
-      setError('Não foi possível iniciar o reconhecimento de voz');
+      const speechModule = getModule();
+      if (!speechModule) {
+        // Expo Go fallback: simulate voice input so the screen is testable.
+        if (isExpoGo) {
+          setIsListening(true);
+          setTranscript('');
+          setTimeout(() => {
+            if (!isMountedRef.current) return;
+            setTranscript('Jarvis, status do gateway');
+            setIsListening(false);
+          }, 1200);
+          return;
+        }
+        throw new Error('Reconhecimento de voz indisponível neste build (requer Development Build).');
+      }
+
+      if (!permissionsGranted) {
+        log('Permissions not granted, requesting...');
+        const granted = await requestPermissions();
+        if (!granted) {
+          throw new Error('Permissões não concedidas');
+        }
+      }
+
+      log('Calling SpeechRecognition.start("pt-BR")....');
+      speechModule.start({
+        lang: 'pt-BR',
+        interimResults: true,
+        continuous: false,
+        addsPunctuation: true,
+      });
+      log('SpeechRecognition.start() completed successfully');
+    } catch (err: any) {
+      logError('Start listening error:', err);
+      const errorMsg = err?.message || 'Não foi possível iniciar o reconhecimento de voz';
+      logError('Error message:', errorMsg);
+      if (isMountedRef.current) setError(errorMsg);
     }
-  }, []);
+  }, [permissionsGranted, requestPermissions, getModule, isExpoGo]);
 
   const stopListening = useCallback(async () => {
+    log('=== stopListening called ===');
     try {
-      await Voice.stop();
-    } catch (err) {
-      console.error('Stop listening error:', err);
+      const speechModule = getModule();
+      if (!speechModule) {
+        if (isMountedRef.current) setIsListening(false);
+        return;
+      }
+      log('Calling SpeechRecognition.stop()...');
+      speechModule.stop();
+      log('SpeechRecognition.stop() completed');
+    } catch (err: any) {
+      logError('Stop listening error:', err);
     }
-  }, []);
+  }, [getModule]);
+
+  const abortListening = useCallback(async () => {
+    log('=== abortListening called ===');
+    try {
+      const speechModule = getModule();
+      if (!speechModule) {
+        if (isMountedRef.current) setIsListening(false);
+        return;
+      }
+      log('Calling SpeechRecognition.abort()...');
+      speechModule.abort();
+      log('SpeechRecognition.abort() completed');
+    } catch (err: any) {
+      logError('Abort listening error:', err);
+    }
+  }, [getModule]);
 
   // Text to Speech
   const speak = useCallback(async (text: string) => {
-    if (isSpeaking) return;
+    log('=== speak called ===', text);
+    if (isSpeaking) {
+      log('Already speaking, skipping');
+      return;
+    }
 
     setIsSpeaking(true);
     try {
+      log('Calling Speech.speak()...');
       await Speech.speak(text, {
         language: 'pt-BR',
         pitch: 1.0,
         rate: 0.95,
-        onDone: () => setIsSpeaking(false),
-        onStopped: () => setIsSpeaking(false),
-        onError: () => setIsSpeaking(false),
+        onDone: () => {
+          log('TTS onDone');
+          if (isMountedRef.current) setIsSpeaking(false);
+        },
+        onStopped: () => {
+          log('TTS onStopped');
+          if (isMountedRef.current) setIsSpeaking(false);
+        },
+        onError: (err) => {
+          logError('TTS onError:', err);
+          if (isMountedRef.current) setIsSpeaking(false);
+        },
       });
-    } catch (err) {
-      console.error('TTS error:', err);
-      setIsSpeaking(false);
+      log('Speech.speak() initiated');
+    } catch (err: any) {
+      logError('TTS error:', err);
+      if (isMountedRef.current) setIsSpeaking(false);
     }
   }, [isSpeaking]);
 
   const stopSpeaking = useCallback(async () => {
-    await Speech.stop();
-    setIsSpeaking(false);
+    log('=== stopSpeaking called ===');
+    try {
+      await Speech.stop();
+      log('Speech.stop() completed');
+    } catch (err: any) {
+      logError('TTS stop error:', err);
+    }
+    if (isMountedRef.current) setIsSpeaking(false);
   }, []);
 
   // Send message via socket
   const sendMessage = useCallback((content: string) => {
+    log('sendMessage:', content);
     if (socketRef.current?.connected) {
       socketRef.current.emit('chat:send', { content, timestamp: new Date().toISOString() });
+    } else {
+      logError('Socket not connected, cannot send message');
+    }
+  }, []);
+
+  // Apply any init error after mount
+  useEffect(() => {
+    if (initErrorRef.current && isMountedRef.current) {
+      setError(initErrorRef.current);
+      initErrorRef.current = null;
     }
   }, []);
 
@@ -172,10 +409,13 @@ export function useVoice() {
     isSpeaking,
     error,
     isConnected,
+    permissionsGranted,
 
     // STT
     startListening,
     stopListening,
+    abortListening,
+    requestPermissions,
 
     // TTS
     speak,
