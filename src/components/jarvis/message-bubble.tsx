@@ -1,7 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Text, View } from 'react-native';
+import Animated, { FadeInDown, FadeInUp, LinearTransition } from 'react-native-reanimated';
 
 import type { JarvisMessage } from '@/lib/mock-data';
+import { DURATION } from '@/lib/motion';
 
 type Props = {
   message: JarvisMessage;
@@ -12,15 +14,23 @@ export function MessageBubble({ message }: Props) {
 
   if (message.role === 'tool') {
     return (
-      <View className="mb-2 flex-row items-center gap-2 self-start rounded-lg border border-border bg-surface/60 px-3 py-2">
+      <Animated.View
+        entering={FadeInDown.duration(DURATION.base)}
+        layout={LinearTransition.springify().damping(18).stiffness(180)}
+        className="mb-2 flex-row items-center gap-2 self-start rounded-lg border border-border bg-surface/60 px-3 py-2"
+      >
         <Ionicons name="terminal-outline" size={12} color="var(--color-fg-muted)" />
         <Text className="text-[11px] font-mono text-fg-muted">{message.content}</Text>
-      </View>
+      </Animated.View>
     );
   }
 
   return (
-    <View className={`mb-2 max-w-[85%] ${isUser ? 'self-end' : 'self-start'}`}>
+    <Animated.View
+      entering={(isUser ? FadeInUp : FadeInDown).duration(DURATION.base)}
+      layout={LinearTransition.springify().damping(18).stiffness(180)}
+      className={`mb-2 max-w-[85%] ${isUser ? 'self-end' : 'self-start'}`}
+    >
       <View
         className={`
           rounded-2xl px-4 py-2.5
@@ -38,6 +48,6 @@ export function MessageBubble({ message }: Props) {
       >
         {message.createdAt}
       </Text>
-    </View>
+    </Animated.View>
   );
 }

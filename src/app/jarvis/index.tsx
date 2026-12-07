@@ -2,7 +2,7 @@ import React from 'react';
 
 import { useRouter } from 'expo-router';
 import { ScrollView, View } from 'react-native';
-import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
+import Animated, { FadeIn, LinearTransition } from 'react-native-reanimated';
 
 import { ActiveTaskTicker } from '@/components/jarvis/active-task-ticker';
 import { BottomNav } from '@/components/jarvis/bottom-nav';
@@ -39,13 +39,11 @@ function SectionLabel({ label, meta }: { label: string; meta?: string }) {
 export default function JarvisHomeScreen() {
   const router = useRouter();
   const { mode } = useTheme();
-  const reduced = useReducedMotion();
-  const { reduced: prefReduced } = useMotion();
-  const motionReduced = reduced || prefReduced;
+  const { reduced } = useMotion();
   const [sessionFilter, setSessionFilter] = React.useState<'all' | 'ativa' | 'concluída' | 'falhou'>('all');
 
   const entrance = (delay: number) => {
-    if (motionReduced) return undefined;
+    if (reduced) return undefined;
     return FadeIn.delay(delay).duration(DURATION_SLOW);
   };
 
@@ -89,7 +87,7 @@ export default function JarvisHomeScreen() {
               <SectionLabel label="Ações Rápidas" meta="Deck // 04" />
             </Animated.View>
 
-            <View className="flex-col gap-3">
+            <Animated.View layout={reduced ? undefined : LinearTransition.springify().damping(18).stiffness(180)} className="flex-col gap-3">
               {DECK_ROWS.map((row, rowIndex) => (
                 <View key={rowIndex} className="flex-row gap-3">
                   {row.map((button, columnIndex) => {
@@ -115,6 +113,7 @@ export default function JarvisHomeScreen() {
                       <Animated.View
                         key={button.id}
                         entering={entrance(240 + index * STAGGER)}
+                        layout={reduced ? undefined : LinearTransition.springify().damping(18).stiffness(180)}
                         className="flex-1"
                       >
                         <DeckButton
@@ -129,7 +128,7 @@ export default function JarvisHomeScreen() {
                   })}
                 </View>
               ))}
-            </View>
+            </Animated.View>
 
             <Animated.View entering={entrance(500)}>
               <View className="flex-row items-center justify-between">
@@ -141,7 +140,7 @@ export default function JarvisHomeScreen() {
               <SessionFilters onFilterChange={setSessionFilter} />
             </Animated.View>
 
-            <Animated.View entering={entrance(560)}>
+            <Animated.View entering={entrance(560)} layout={reduced ? undefined : LinearTransition.springify().damping(18).stiffness(180)}>
               <RecentSessions filter={sessionFilter} />
             </Animated.View>
 
