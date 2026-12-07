@@ -1,7 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Pressable, View } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import { useMotion } from '@/lib/motion';
+import { SEMANTIC_HEX, SPRING_PRESS } from './theme';
 import { useTheme } from '@/lib/theme';
-import { SEMANTIC_HEX } from '@/components/jarvis/theme';
 
 import { MonoText } from './mono-text';
 
@@ -23,9 +25,13 @@ const STATUS_ICONS = {
   error: 'close-circle-outline' as const,
 };
 
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
+
 export function MiniTerminalPreview() {
   const { mode } = useTheme();
+  const { reduced } = useMotion();
   const hex = SEMANTIC_HEX[mode];
+  const scale = useSharedValue(1);
 
   const statusConfig = {
     running: { color: hex.accent, icon: STATUS_ICONS.running, label: 'EXECUTANDO' },
@@ -33,12 +39,22 @@ export function MiniTerminalPreview() {
     error: { color: hex.danger, icon: STATUS_ICONS.error, label: 'ERRO' },
   }[MOCK_TERMINAL_PREVIEW.status];
 
+  const animatedStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: scale.value }],
+  }));
+
   return (
-    <Pressable
+    <AnimatedPressable
       accessibilityRole="button"
       accessibilityLabel={`Ver terminal: ${MOCK_TERMINAL_PREVIEW.command}`}
+      onPressIn={() => {
+        if (!reduced) scale.set(withSpring(0.985, SPRING_PRESS));
+      }}
+      onPressOut={() => {
+        if (!reduced) scale.set(withSpring(1, SPRING_PRESS));
+      }}
       className="rounded-xl border border-border bg-surface overflow-hidden"
-      style={{ borderColor: hex.border }}
+      style={[{ borderColor: hex.border }, animatedStyle]}
     >
       <View className="flex-row items-center gap-3 p-3">
         <View className="flex-row items-center gap-2">
@@ -66,6 +82,6 @@ export function MiniTerminalPreview() {
 
         <Ionicons name="chevron-forward" size={18} color={hex['fg-muted']} />
       </View>
-    </Pressable>
+    </AnimatedPressable>
   );
 }

@@ -1,23 +1,110 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { Pressable, Text, View } from 'react-native';
-import Animated, { FadeInDown, LinearTransition } from 'react-native-reanimated';
+import Animated, { FadeInDown, LinearTransition, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { useTheme } from '@/lib/theme';
 
 import { MOCK_SESSIONS, type JarvisSession } from '@/lib/mock-data';
-import { DURATION, STAGGER } from '@/lib/motion';
+import { DURATION, STAGGER, useMotion } from '@/lib/motion';
 
 import { MonoText } from './mono-text';
 import { PulseDot } from './pulse-dot';
-import { SEMANTIC_HEX } from './theme';
+import { SPRING_PRESS, SEMANTIC_HEX } from './theme';
 
 type RecentSessionsProps = {
   filter?: 'all' | 'ativa' | 'concluída' | 'falhou';
 };
 
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
+
+function SessionRow({
+  session,
+  index,
+  color,
+  label,
+  isActive,
+  onPress,
+  hex,
+}: {
+  session: JarvisSession;
+  index: number;
+  color: string;
+  label: string;
+  isActive: boolean;
+  onPress: () => void;
+  hex: (typeof SEMANTIC_HEX)[keyof typeof SEMANTIC_HEX];
+}) {
+  const { reduced } = useMotion();
+  const scale = useSharedValue(1);
+  const animatedStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: scale.value }],
+  }));
+
+  return (
+    <Animated.View
+      entering={FadeInDown.delay(index * STAGGER).springify().damping(18).stiffness(180)}
+      layout={LinearTransition.springify().damping(18).stiffness(180)}
+    >
+      <AnimatedPressable
+        onPress={onPress}
+        onPressIn={() => {
+          if (!reduced) scale.set(withSpring(0.985, SPRING_PRESS));
+        }}
+        onPressOut={() => {
+          if (!reduced) scale.set(withSpring(1, SPRING_PRESS));
+        }}
+        accessibilityRole="button"
+        accessibilityLabel={`Abrir sessão ${session.title}`}
+        accessibilityHint="Abre a conversa"
+        android_ripple={{ color: hex.primary }}
+        className={`flex-row items-center gap-3 px-3.5 py-3 ${index > 0 ? 'border-t border-border' : ''}`}
+        style={[
+          {
+            backgroundColor: isActive ? hex.success + '15' : 'transparent',
+          },
+          animatedStyle,
+        ]}
+      >
+        <View className="h-8 w-8 items-center justify-center rounded-lg border" style={{ borderColor: color + '40', backgroundColor: color + '15' }}>
+          <Ionicons name={session.icon as any} size={14} color={color} />
+        </View>
+
+        <View className="flex-1">
+          <Text className="text-[13px] font-medium text-fg" numberOfLines={1}>
+            {session.title}
+          </Text>
+          <View className="mt-1 flex-row items-center gap-1.5">
+            <MonoText className="text-[8px] uppercase tracking-[0.14em] text-fg-muted">
+              {session.project}
+            </MonoText>
+            <View className="h-[2px] w-[2px] rounded-full bg-fg-muted/50" />
+            <MonoText className="text-[8px] tracking-[0.1em] text-fg-muted/70">
+              {session.time}
+            </MonoText>
+          </View>
+        </View>
+
+        <View className="flex-row items-center gap-1 rounded-full border px-2 py-0.5" style={{ borderColor: color + '40', backgroundColor: color + '10' }}>
+          {isActive ? (
+            <PulseDot size={3} color={color} />
+          ) : (
+            <View className="h-[3px] w-[3px] rounded-full" style={{ backgroundColor: color }} />
+          )}
+          <MonoText className="text-[8px] uppercase tracking-[0.08em]" style={{ color }}>
+            {label}
+          </MonoText>
+        </View>
+
+        <Ionicons name="chevron-forward" size={12} color={hex['fg-muted']} />
+      </AnimatedPressable>
+    </Animated.View>
+  );
+}
+
 export function RecentSessions({ filter = 'all' }: RecentSessionsProps) {
   const router = useRouter();
   const { mode } = useTheme();
+  const { reduced } = useMotion();
   const hex = SEMANTIC_HEX[mode];
 
   const STATUS: Record<JarvisSession['status'], { color: string; label: string }> = {
@@ -45,7 +132,7 @@ export function RecentSessions({ filter = 'all' }: RecentSessionsProps) {
 
   return (
     <Animated.View
-      layout={LinearTransition.springify().damping(18).stiffness(180)}
+      layout={reduced ? undefined : LinearTransition.springify().damping(18).stiffness(180)}
       className="rounded-2xl border border-border bg-surface overflow-hidden"
     >
       {filteredSessions.map((session, index) => {
@@ -53,55 +140,16 @@ export function RecentSessions({ filter = 'all' }: RecentSessionsProps) {
         const isActive = session.status === 'ativa';
 
         return (
-          <Animated.View
+          <SessionRow
             key={session.id}
-            entering={FadeInDown.delay(index * STAGGER).duration(DURATION.base)}
-            layout={LinearTransition.springify().damping(18).stiffness(180)}
-          >
-            <Pressable
-              onPress={() => router.push('/jarvis/chat' as any)}
-              accessibilityRole="button"
-              accessibilityLabel={`Abrir sessão ${session.title}`}
-              accessibilityHint="Abre a conversa"
-              android_ripple={{ color: hex.primary }}
-              className={`flex-row items-center gap-3 px-3.5 py-3 ${index > 0 ? 'border-t border-border' : ''}`}
-              style={{
-                backgroundColor: isActive ? hex.success + '15' : 'transparent',
-              }}
-            >
-              <View className="h-8 w-8 items-center justify-center rounded-lg border" style={{ borderColor: color + '40', backgroundColor: color + '15' }}>
-                <Ionicons name={session.icon as any} size={14} color={color} />
-              </View>
-
-              <View className="flex-1">
-                <Text className="text-[13px] font-medium text-fg" numberOfLines={1}>
-                  {session.title}
-                </Text>
-                <View className="mt-1 flex-row items-center gap-1.5">
-                  <MonoText className="text-[8px] uppercase tracking-[0.14em] text-fg-muted">
-                    {session.project}
-                  </MonoText>
-                  <View className="h-[2px] w-[2px] rounded-full bg-fg-muted/50" />
-                  <MonoText className="text-[8px] tracking-[0.1em] text-fg-muted/70">
-                    {session.time}
-                  </MonoText>
-                </View>
-              </View>
-
-              <View className="flex-row items-center gap-1 rounded-full border px-2 py-0.5" style={{ borderColor: color + '40', backgroundColor: color + '10' }}>
-                {isActive ? (
-                  <PulseDot size={3} color={color} />
-                ) : (
-                  <View className="h-[3px] w-[3px] rounded-full" style={{ backgroundColor: color }} />
-                )}
-                <MonoText className="text-[8px] uppercase tracking-[0.08em]" style={{ color }}>
-                  {label}
-                </MonoText>
-              </View>
-
-              <Ionicons name="chevron-forward" size={12} color={hex['fg-muted']} />
-            </Pressable>
-          </Animated.View>
+            session={session}
+            index={index}
+            color={color}
+            label={label}
+            isActive={isActive}
+            hex={hex}
+            onPress={() => router.push('/jarvis/chat' as any)}
+          />
         );
       })}
     </Animated.View>
