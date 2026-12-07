@@ -2,7 +2,7 @@ import React from 'react';
 
 import { useRouter } from 'expo-router';
 import { ScrollView, View } from 'react-native';
-import Animated, { FadeIn, LinearTransition } from 'react-native-reanimated';
+import Animated, { FadeInDown, LinearTransition } from 'react-native-reanimated';
 
 import { ActiveTaskTicker } from '@/components/jarvis/active-task-ticker';
 import { BottomNav } from '@/components/jarvis/bottom-nav';
@@ -14,7 +14,7 @@ import { RecentSessions } from '@/components/jarvis/recent-sessions';
 import { Screen } from '@/components/jarvis/screen';
 import { SessionFilters } from '@/components/jarvis/session-filters';
 import { SystemStatus } from '@/components/jarvis/system-status';
-import { DECK_ACCENTS, DURATION_SLOW, SEMANTIC_HEX, STAGGER } from '@/components/jarvis/theme';
+import { DECK_ACCENTS, SEMANTIC_HEX, STAGGER } from '@/components/jarvis/theme';
 import { JARVIS_DECK_BUTTONS } from '@/lib/jarvis';
 import { useMotion } from '@/lib/motion';
 import { useTheme } from '@/lib/theme';
@@ -44,7 +44,7 @@ export default function JarvisHomeScreen() {
 
   const entrance = (delay: number) => {
     if (reduced) return undefined;
-    return FadeIn.delay(delay).duration(DURATION_SLOW);
+    return FadeInDown.delay(delay).springify().damping(18).stiffness(180);
   };
 
   const handleAction = (id: JarvisButtonId) => {

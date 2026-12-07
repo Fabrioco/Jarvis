@@ -9,7 +9,7 @@ export const DURATION = {
   slow: 360,
 } as const;
 
-/** Mola suave para transições de layout. */
+/** Mola suave para transições de layout/entradas. */
 export const SPRING_SOFT = {
   damping: 18,
   stiffness: 180,
@@ -17,8 +17,9 @@ export const SPRING_SOFT = {
 
 /** Mola de toque, um pouco mais firme. */
 export const SPRING_PRESS = {
-  damping: 16,
-  stiffness: 260,
+  damping: 15,
+  stiffness: 400,
+  mass: 0.9,
 } as const;
 
 /** Intervalo entre itens de uma entrada em cascata. */
@@ -37,7 +38,11 @@ export function entrance(delay: number, reduced: boolean) {
     return FadeIn.delay(delay).duration(DURATION.base);
   }
 
-  return FadeInDown.delay(delay).duration(DURATION.slow);
+  return FadeInDown.delay(delay)
+    .duration(DURATION.slow)
+    .springify()
+    .damping(SPRING_SOFT.damping)
+    .stiffness(SPRING_SOFT.stiffness);
 }
 
 /**
