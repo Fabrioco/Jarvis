@@ -1,0 +1,72 @@
+{
+  "$schema": "https://design-tokens.github.io/format/tokens.json",
+  "version": "1.0.0",
+  "name": "jarvis-typography",
+  "description": "Typography tokens for Jarvis mobile app — Inter for UI, JetBrains Mono for technical content",
+  "fontFamilies": {
+    "sans": {
+      "value": ["Inter_400Regular", "Inter_500Medium", "Inter_600SemiBold", "Inter_700Bold"],
+      "description": "Inter — UI text, headings, labels"
+    },
+    "mono": {
+      "value": ["JetBrainsMono_400Regular", "JetBrainsMono_500Medium"],
+      "description": "JetBrains Mono — timestamps, code, paths, terminal output, status"
+    }
+  },
+  "fontWeights": {
+    "regular": { "value": 400 },
+    "medium": { "value": 500 },
+    "semibold": { "value": 600 },
+    "bold": { "value": 700 }
+  },
+  "fontSizes": {
+    "headline-lg": {
+      "value": { "fontSize": 28, "lineHeight": 34, "letterSpacing": "-0.02em", "fontWeight": 600 },
+      "description": "Large page titles"
+    },
+    "headline-md": {
+      "value": { "fontSize": 20, "lineHeight": 26, "letterSpacing": "-0.015em", "fontWeight": 600 },
+      "description": "Section headings"
+    },
+    "headline-sm": {
+      "value": { "fontSize": 17, "lineHeight": 22, "letterSpacing": "-0.01em", "fontWeight": 600 },
+      "description": "Card titles, subheadings"
+    },
+    "body-lg": {
+      "value": { "fontSize": 16, "lineHeight": 24, "fontWeight": 400 },
+      "description": "Primary body text"
+    },
+    "body-md": {
+      "value": { "fontSize": 15, "lineHeight": 22, "fontWeight": 400 },
+      "description": "Standard body text"
+    },
+    "body-sm": {
+      "value": { "fontSize": 14, "lineHeight": 20, "fontWeight": 400 },
+      "description": "Small body text"
+    },
+    "label-lg": {
+      "value": { "fontSize": 15, "lineHeight": 20, "fontWeight": 500 },
+      "description": "Large labels, button text"
+    },
+    "label-md": {
+      "value": { "fontSize": 13, "lineHeight": 18, "fontWeight": 500 },
+      "description": "Medium labels, tab labels"
+    },
+    "caption": {
+      "value": { "fontSize": 13, "lineHeight": 18, "fontWeight": 400 },
+      "description": "Captions, footnotes"
+    },
+    "mono-md": {
+      "value": { "fontSize": 14, "lineHeight": 20, "fontWeight": 400 },
+      "description": "Mono medium — commands, paths"
+    },
+    "mono-sm": {
+      "value": { "fontSize": 13, "lineHeight": 18, "fontWeight": 400 },
+      "description": "Mono small — timestamps, metadata"
+    },
+    "mono-xs": {
+      "value": { "fontSize": 11, "lineHeight": 16, "letterSpacing": "0.02em", "fontWeight": 500 },
+      "description": "Mono extra small — badge labels, technical codes"
+    }
+  }
+}

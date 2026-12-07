@@ -1,0 +1,22 @@
+{
+  "$schema": "https://design-tokens.github.io/format/tokens.json",
+  "version": "1.0.0",
+  "name": "jarvis-spacing",
+  "description": "Spacing tokens for Jarvis mobile app — base 4px scale",
+  "baseUnit": 4,
+  "spacing": {
+    "space-xs": { "value": 2, "description": "0.5 * base (2px)" },
+    "space-sm": { "value": 4, "description": "1 * base (4px)" },
+    "space-md": { "value": 8, "description": "2 * base (8px)" },
+    "space-lg": { "value": 12, "description": "3 * base (12px)" },
+    "space-xl": { "value": 16, "description": "4 * base (16px)" },
+    "space-2xl": { "value": 24, "description": "6 * base (24px)" },
+    "space-3xl": { "value": 32, "description": "8 * base (32px)" },
+    "gutter": { "value": 12, "description": "Standard horizontal gutter (3 * base)" },
+    "margin": { "value": 16, "description": "Standard margin (4 * base)" }
+  },
+  "touchTargets": {
+    "min": { "value": 48, "description": "Minimum touch target size (12 * base)" },
+    "comfortable": { "value": 56, "description": "Comfortable touch target (14 * base)" }
+  }
+}

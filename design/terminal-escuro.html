@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="pt-BR"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport"/>
+<title>Jarvis — Terminal</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "warning": "#FBBF24",
+            "secondary-fixed": "#d4e3ff",
+            "on-tertiary-fixed-variant": "#494643",
+            "on-secondary": "#00315d",
+            "border-hairline": "#27272A",
+            "on-error-container": "#ffdad6",
+            "on-secondary-container": "#d6e5ff",
+            "tertiary-container": "#e7e1dd",
+            "on-secondary-fixed": "#001c39",
+            "surface-variant": "#353438",
+            "surface-tint": "#c6c6c7",
+            "on-surface-variant": "#c4c7c8",
+            "outline-variant": "#444748",
+            "surface": "#18181B",
+            "text-muted": "#8B8B94",
+            "on-surface": "#e4e1e6",
+            "outline": "#8e9192",
+            "tertiary-fixed": "#e7e1dd",
+            "tertiary": "#ffffff",
+            "on-tertiary-container": "#676460",
+            "inverse-on-surface": "#303033",
+            "text-secondary": "#A1A1AA",
+            "on-secondary-fixed-variant": "#004883",
+            "error-container": "#93000a",
+            "surface-container": "#1f1f22",
+            "on-primary-container": "#636565",
+            "inverse-primary": "#5d5f5f",
+            "inverse-surface": "#e4e1e6",
+            "primary-fixed-dim": "#c6c6c7",
+            "on-primary": "#2f3131",
+            "error": "#F87171",
+            "surface-dim": "#131316",
+            "text-primary": "#FAFAFA",
+            "tertiary-fixed-dim": "#cbc6c1",
+            "primary": "#ffffff",
+            "on-primary-fixed": "#1a1c1c",
+            "on-tertiary-fixed": "#1d1b19",
+            "on-background": "#e4e1e6",
+            "surface-container-low": "#1b1b1e",
+            "background": "#09090B",
+            "surface-container-high": "#2a2a2d",
+            "primary-container": "#e2e2e2",
+            "secondary": "#a4c9ff",
+            "on-error": "#690005",
+            "surface-container-lowest": "#0e0e11",
+            "on-primary-fixed-variant": "#454747",
+            "primary-fixed": "#e2e2e2",
+            "on-tertiary": "#32302d",
+            "secondary-container": "#0267b8",
+            "secondary-fixed-dim": "#a4c9ff",
+            "accent-blue": "#60A5FA",
+            "surface-bright": "#39393c",
+            "surface-container-highest": "#353438",
+            "success": "#4ADE80"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "gutter": "0.75rem",
+            "space-xl": "2rem",
+            "space-md": "1rem",
+            "space-sm": "0.5rem",
+            "margin": "1rem",
+            "space-xs": "0.25rem",
+            "space-lg": "1.5rem"
+          },
+          "fontFamily": {
+            "label-md": ["Inter"],
+            "body-md": ["Inter"],
+            "mono-md": ["JetBrains Mono"],
+            "caption": ["Inter"],
+            "headline-lg": ["Inter"],
+            "label-lg": ["Inter"],
+            "headline-md": ["Inter"],
+            "body-sm": ["Inter"],
+            "headline-sm": ["Inter"],
+            "mono-xs": ["JetBrains Mono"],
+            "mono-sm": ["JetBrains Mono"],
+            "body-lg": ["Inter"]
+          },
+          "fontSize": {
+            "label-md": ["13px", { "lineHeight": "18px", "fontWeight": "500" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "mono-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "caption": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "headline-lg": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "label-lg": ["15px", { "lineHeight": "20px", "fontWeight": "500" }],
+            "headline-md": ["20px", { "lineHeight": "26px", "letterSpacing": "-0.015em", "fontWeight": "600" }],
+            "body-sm": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "headline-sm": ["17px", { "lineHeight": "22px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "mono-xs": ["11px", { "lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "500" }],
+            "mono-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 300, 'GRAD' 0, 'opsz' 24;
+    }
+    @keyframes blink {
+      0%, 49% { opacity: 1; }
+      50%, 100% { opacity: 0; }
+    }
+    .cursor-blink {
+      animation: blink 1.1s infinite;
+    }
+    /* Hide scrollbar for clean terminal feel */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+</head>
+<body class="bg-background text-text-primary antialiased selection:bg-accent-blue/30 selection:text-text-primary flex justify-center min-h-screen">
+<!-- Mobile App Shell (390x844) -->
+<div class="w-full max-w-[390px] h-[844px] max-h-screen flex flex-col bg-background border-x border-border-hairline overflow-hidden relative">
+<!-- Top Header -->
+<header class="flex items-center justify-between px-margin py-space-sm border-b border-border-hairline bg-background shrink-0">
+<div class="flex items-center gap-space-xs min-w-0">
+<button aria-label="Voltar" class="w-12 h-12 -ml-2 flex items-center justify-center rounded-xl text-text-primary hover:bg-surface active:scale-95 transition-all" type="button">
+<span class="material-symbols-outlined text-[22px]">arrow_back</span>
+</button>
+<div class="flex flex-col min-w-0">
+<h1 class="font-headline-sm text-headline-sm text-text-primary truncate">Terminal</h1>
+<span class="font-mono-xs text-mono-xs text-text-secondary truncate">~/fullstack/FilaDoDia</span>
+</div>
+</div>
+<div class="flex items-center gap-space-xs shrink-0">
+<!-- Font size controls -->
+<div class="flex items-center border border-border-hairline rounded-lg overflow-hidden bg-surface">
+<button aria-label="Diminuir fonte" class="h-8 px-2 font-mono-xs text-mono-xs text-text-secondary hover:bg-border-hairline/60 hover:text-text-primary active:scale-95 transition-all border-r border-border-hairline" id="btn-font-dec" type="button">
+            A−
+          </button>
+<button aria-label="Aumentar fonte" class="h-8 px-2 font-mono-xs text-mono-xs text-text-secondary hover:bg-border-hairline/60 hover:text-text-primary active:scale-95 transition-all" id="btn-font-inc" type="button">
+            A+
+          </button>
+</div>
+<!-- Live status indicator -->
+<div class="flex items-center gap-1.5 px-2.5 h-8 rounded-full bg-surface border border-border-hairline">
+<span class="w-1.5 h-1.5 rounded-full bg-success"></span>
+<span class="font-mono-xs text-mono-xs text-text-primary">ao vivo</span>
+</div>
+</div>
+</header>
+<!-- Main Terminal Area -->
+<main class="flex-1 p-margin overflow-hidden flex flex-col">
+<div class="flex-1 bg-surface border border-border-hairline rounded-xl p-space-md overflow-y-auto no-scrollbar font-mono-sm text-mono-sm leading-relaxed space-y-1.5" id="terminal-surface">
+<!-- Command 1 -->
+<div class="flex items-start gap-2">
+<span class="text-accent-blue font-medium select-none">$</span>
+<span class="text-text-primary font-medium break-all">bun test src/auth/login.test.ts</span>
+</div>
+<!-- Muted version line -->
+<div class="text-text-muted pt-0.5">
+          bun test v1.1.38 (bf2f153f)
+        </div>
+<!-- Success lines -->
+<div class="pt-1 space-y-0.5">
+<div class="flex items-start gap-2 text-success">
+<span class="select-none">✓</span>
+<span>valida token JWT válido <span class="text-text-muted">(12ms)</span></span>
+</div>
+<div class="flex items-start gap-2 text-success">
+<span class="select-none">✓</span>
+<span>rejeita token expirado <span class="text-text-muted">(4ms)</span></span>
+</div>
+</div>
+<!-- Error line -->
+<div class="flex items-start gap-2 text-error">
+<span class="select-none">✗</span>
+<span>falha ao renovar refresh token (Expected 200, received 401)</span>
+</div>
+<!-- Summary line -->
+<div class="text-text-secondary pt-1 pb-2">
+           2 pass, 1 fail · Ran 3 tests across 1 file. [142ms]
+        </div>
+<!-- Command 2 -->
+<div class="flex items-start gap-2 pt-1">
+<span class="text-accent-blue font-medium select-none">$</span>
+<span class="text-text-primary font-medium">git status -s</span>
+</div>
+<!-- Git output -->
+<div class="text-text-secondary space-y-0.5 pb-2">
+<div> M src/auth/login.ts</div>
+<div> M src/auth/token.ts</div>
+</div>
+<!-- Active Prompt Line -->
+<div class="flex items-center gap-2 pt-1" id="active-prompt">
+<span class="text-accent-blue font-medium select-none">$</span>
+<span class="inline-block w-2 h-4 bg-text-primary cursor-blink"></span>
+</div>
+</div>
+</main>
+<!-- Bottom Toolbar -->
+<footer class="px-margin pt-space-xs pb-space-md bg-background border-t border-border-hairline shrink-0 space-y-space-sm">
+<!-- Secondary Action Row -->
+<div class="flex items-center gap-gutter">
+<button class="h-10 px-4 rounded-xl border border-border-hairline bg-surface text-text-primary font-mono-xs text-mono-xs hover:bg-border-hairline/60 active:scale-95 transition-all" id="btn-ctrl-c" type="button">
+          Ctrl+C
+        </button>
+<button class="h-10 px-4 rounded-xl border border-border-hairline bg-surface text-text-primary font-label-md text-label-md hover:bg-border-hairline/60 active:scale-95 transition-all" id="btn-clear" type="button">
+          Limpar
+        </button>
+</div>
+<!-- Command Input Row -->
+<form class="flex items-center gap-space-sm" id="cmd-form">
+<div class="flex-1 h-12 flex items-center gap-2 px-3.5 rounded-xl bg-surface border border-border-hairline focus-within:border-accent-blue transition-colors">
+<span class="font-mono-sm text-mono-sm text-accent-blue font-medium select-none">$</span>
+<input autocapitalize="off" autocomplete="off" autocorrect="off" class="w-full bg-transparent border-none p-0 font-mono-sm text-mono-sm text-text-primary placeholder:text-text-muted focus:ring-0 focus:outline-none" id="cmd-input" placeholder="Digite um comando..." spellcheck="false" type="text"/>
+</div>
+<button aria-label="Enviar comando" class="w-12 h-12 rounded-full bg-text-primary text-background flex items-center justify-center shrink-0 active:scale-95 transition-transform" type="submit">
+<span class="material-symbols-outlined text-[20px]">arrow_upward</span>
+</button>
+</form>
+</footer>
+</div>
+<script>
+    const terminalSurface = document.getElementById('terminal-surface');
+    const activePrompt = document.getElementById('active-prompt');
+    const cmdForm = document.getElementById('cmd-form');
+    const cmdInput = document.getElementById('cmd-input');
+    const btnClear = document.getElementById('btn-clear');
+    const btnCtrlC = document.getElementById('btn-ctrl-c');
+    const btnFontInc = document.getElementById('btn-font-inc');
+    const btnFontDec = document.getElementById('btn-font-dec');
+
+    let currentFontSize = 13;
+
+    function updateFontSize(delta) {
+      currentFontSize = Math.min(18, Math.max(10, currentFontSize + delta));
+      terminalSurface.style.fontSize = `${currentFontSize}px`;
+      terminalSurface.style.lineHeight = `${Math.round(currentFontSize * 1.45)}px`;
+    }
+
+    btnFontInc.addEventListener('click', () => updateFontSize(1));
+    btnFontDec.addEventListener('click', () => updateFontSize(-1));
+
+    function appendLine(htmlContent) {
+      const div = document.createElement('div');
+      div.innerHTML = htmlContent;
+      terminalSurface.insertBefore(div, activePrompt);
+      terminalSurface.scrollTop = terminalSurface.scrollHeight;
+    }
+
+    btnClear.addEventListener('click', () => {
+      while (terminalSurface.firstChild && terminalSurface.firstChild !== activePrompt) {
+        terminalSurface.removeChild(terminalSurface.firstChild);
+      }
+    });
+
+    btnCtrlC.addEventListener('click', () => {
+      appendLine(`<div class="flex items-center gap-2 text-text-secondary"><span class="text-accent-blue font-medium select-none">$</span><span>^C</span></div>`);
+    });
+
+    cmdForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const val = cmdInput.value.trim();
+      if (!val) return;
+
+      appendLine(`<div class="flex items-start gap-2 pt-1"><span class="text-accent-blue font-medium select-none">$</span><span class="text-text-primary font-medium break-all">${val.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</span></div>`);
+      cmdInput.value = '';
+
+      setTimeout(() => {
+        appendLine(`<div class="text-text-secondary pb-1">Executado em ~/fullstack/FilaDoDia</div>`);
+      }, 150);
+    });
+  </script>
+</body></html>

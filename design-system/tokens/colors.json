@@ -1,0 +1,56 @@
+{
+  "$schema": "https://design-tokens.github.io/format/tokens.json",
+  "version": "1.0.0",
+  "name": "jarvis-colors",
+  "description": "Semantic color tokens for Jarvis mobile app — light and dark themes",
+  "color": {
+    "bg": {
+      "light": { "value": "#FFFFFF", "description": "Page background" },
+      "dark": { "value": "#09090B", "description": "Page background" }
+    },
+    "surface": {
+      "light": { "value": "#F4F4F5", "description": "Card/container background" },
+      "dark": { "value": "#18181B", "description": "Card/container background" }
+    },
+    "border": {
+      "light": { "value": "#E4E4E7", "description": "Borders, dividers, outlines" },
+      "dark": { "value": "#27272A", "description": "Borders, dividers, outlines" }
+    },
+    "fg": {
+      "light": { "value": "#111111", "description": "Primary text, active icons" },
+      "dark": { "value": "#FAFAFA", "description": "Primary text, active icons" }
+    },
+    "fg-secondary": {
+      "light": { "value": "#52525B", "description": "Secondary text, inactive icons" },
+      "dark": { "value": "#A1A1AA", "description": "Secondary text, inactive icons" }
+    },
+    "fg-muted": {
+      "light": { "value": "#71717A", "description": "Muted text, timestamps, metadata" },
+      "dark": { "value": "#8B8B94", "description": "Muted text, timestamps, metadata" }
+    },
+    "primary": {
+      "light": { "value": "#111111", "description": "Brand actions, filled buttons" },
+      "dark": { "value": "#FAFAFA", "description": "Brand actions, filled buttons" }
+    },
+    "on-primary": {
+      "light": { "value": "#FFFFFF", "description": "Text on primary background" },
+      "dark": { "value": "#09090B", "description": "Text on primary background" }
+    },
+    "accent": {
+      "light": { "value": "#2563EB", "description": "Accent actions, links, highlights" },
+      "dark": { "value": "#60A5FA", "description": "Accent actions, links, highlights" }
+    },
+    "success": {
+      "light": { "value": "#15803D", "description": "Success states, running tasks" },
+      "dark": { "value": "#4ADE80", "description": "Success states, running tasks" }
+    },
+    "danger": {
+      "light": { "value": "#DC2626", "description": "Error states, failures" },
+      "dark": { "value": "#F87171", "description": "Error states, failures" }
+    },
+    "warning": {
+      "light": { "value": "#B45309", "description": "Warning states, attention" },
+      "dark": { "value": "#FBBF24", "description": "Warning states, attention" }
+    }
+  }
+}

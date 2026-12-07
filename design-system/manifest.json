@@ -1,0 +1,57 @@
+{
+  "name": "jarvis-app",
+  "version": "1.0.0",
+  "description": "Design System for Jarvis — Mobile control panel for OpenCode via OmniRoute",
+  "platform": "mobile",
+  "framework": "expo-router",
+  "styling": "nativewind",
+  "tokens": {
+    "colors": "tokens/colors.json",
+    "typography": "tokens/typography.json",
+    "spacing": "tokens/spacing.json",
+    "borderRadius": "tokens/border-radius.json",
+    "motion": "tokens/motion.json"
+  },
+  "components": {
+    "active-task-ticker": "components/active-task-ticker.md",
+    "bottom-nav": "components/bottom-nav.md",
+    "deck-button": "components/deck-button.md",
+    "jarvis-core": "components/jarvis-core.md",
+    "jarvis-header": "components/jarvis-header.md",
+    "message-bubble": "components/message-bubble.md",
+    "message-input": "components/message-input.md",
+    "mini-terminal-preview": "components/mini-terminal-preview.md",
+    "mono-text": "components/mono-text.md",
+    "pulse-dot": "components/pulse-dot.md",
+    "recent-sessions": "components/recent-sessions.md",
+    "screen": "components/screen.md",
+    "section-label": "components/section-label.md",
+    "session-filters": "components/session-filters.md",
+    "system-status": "components/system-status.md",
+    "terminal-window": "components/terminal-window.md",
+    "voice-wave": "components/voice-wave.md"
+  },
+  "screens": {
+    "home": "screens/home.md",
+    "chat": "screens/chat.md",
+    "terminal": "screens/terminal.md",
+    "voice": "screens/voice.md",
+    "settings": "screens/settings.md"
+  },
+  "patterns": {
+    "stream-deck": "patterns/stream-deck.md",
+    "status-bar": "patterns/status-bar.md",
+    "session-list": "patterns/session-list.md",
+    "filter-pills": "patterns/filter-pills.md"
+  },
+  "preferences": {
+    "theme": ["light", "dark", "system"],
+    "reduceAnimations": true,
+    "respectSystemReducedMotion": true
+  },
+  "accessibility": {
+    "minTouchTarget": 48,
+    "contrastRatio": "WCAG AA",
+    "reducedMotion": true
+  }
+}

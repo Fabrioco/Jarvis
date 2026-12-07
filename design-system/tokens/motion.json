@@ -1,0 +1,44 @@
+{
+  "$schema": "https://design-tokens.github.io/format/tokens.json",
+  "version": "1.0.0",
+  "name": "jarvis-motion",
+  "description": "Motion tokens for Jarvis mobile app — durations, springs, stagger",
+  "durations": {
+    "fast": { "value": 150, "unit": "ms", "description": "Quick transitions — press feedback, simple fades" },
+    "base": { "value": 220, "unit": "ms", "description": "Standard transitions — slide, scale, color" },
+    "slow": { "value": 360, "unit": "ms", "description": "Slow transitions — page enter, complex animations" }
+  },
+  "springs": {
+    "soft": {
+      "damping": 18,
+      "stiffness": 180,
+      "description": "Gentle spring — layout transitions, card enter"
+    },
+    "press": {
+      "damping": 16,
+      "stiffness": 260,
+      "description": "Firm spring — press feedback, button scale"
+    }
+  },
+  "stagger": {
+    "value": 40,
+    "unit": "ms",
+    "description": "Delay between staggered items in a list/grid"
+  },
+  "easing": {
+    "linear": { "value": "linear" },
+    "ease-out-quad": { "value": "cubic-bezier(0.25, 0.46, 0.45, 0.94)" },
+    "ease-in-out-quad": { "value": "cubic-bezier(0.45, 0, 0.55, 1)" }
+  },
+  "reducedMotion": {
+    "respectSystemPreference": true,
+    "respectAppPreference": true,
+    "behavior": "fade-only",
+    "description": "When reduced motion is enabled (system or app), only opacity fades are used — no transform, slide, or spring animations"
+  },
+  "animatableProperties": {
+    "allowed": ["opacity", "transform"],
+    "restricted": ["width", "height", "top", "left", "margin", "padding", "background-color", "box-shadow"],
+    "description": "Only opacity and transform may be animated for performance and reduced-motion compliance"
+  }
+}

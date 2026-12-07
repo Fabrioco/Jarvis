@@ -1,0 +1,24 @@
+{
+  "$schema": "https://design-tokens.github.io/format/tokens.json",
+  "version": "1.0.0",
+  "name": "jarvis-border-radius",
+  "description": "Border radius tokens for Jarvis mobile app",
+  "borderRadius": {
+    "none": { "value": 0, "description": "Sharp corners" },
+    "sm": { "value": 4, "description": "Small radius — badges, small chips" },
+    "md": { "value": 8, "description": "Medium radius — inputs, small cards" },
+    "lg": { "value": 12, "description": "Large radius — tiles, standard cards (default)" },
+    "xl": { "value": 16, "description": "Extra large radius — large cards, modals" },
+    "2xl": { "value": 24, "description": "2x large — hero elements" },
+    "full": { "value": 9999, "description": "Fully rounded — pills, circles, avatars" }
+  },
+  "usage": {
+    "pill": { "value": "full", "description": "Badges, filter pills, status chips" },
+    "tile": { "value": "lg", "description": "Stream deck buttons, action tiles" },
+    "card": { "value": "xl", "description": "Content cards, preview cards" },
+    "modal": { "value": "2xl", "description": "Modal dialogs, sheets" },
+    "input": { "value": "md", "description": "Text inputs, search fields" },
+    "button": { "value": "lg", "description": "Standard buttons" },
+    "icon-button": { "value": "full", "description": "Circular icon buttons" }
+  }
+}
