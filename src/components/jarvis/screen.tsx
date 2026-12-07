@@ -6,14 +6,15 @@ type Props = {
   /** Por padrão aplica o recorte superior e inferior do aparelho. */
   top?: boolean;
   bottom?: boolean;
+  className?: string;
 };
 
-export function Screen({ children, top = true, bottom = true }: Props) {
+export function Screen({ children, top = true, bottom = true, className }: Props) {
   const insets = useSafeAreaInsets();
 
   return (
     <View
-      className="flex-1 bg-slate-950"
+      className={`flex-1 bg-bg ${className ?? ''}`}
       style={{
         paddingTop: top ? insets.top : 0,
         paddingBottom: bottom ? insets.bottom : 0,

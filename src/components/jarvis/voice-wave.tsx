@@ -15,7 +15,7 @@ export function VoiceWave({ listening = false }: Props) {
           style={{ height: listening ? height : Math.max(6, Math.round(height * 0.3)) }}
           className={`
             w-1.5 rounded-full
-            ${listening ? 'bg-brand-400 animate-pulse' : 'bg-slate-700'}
+            ${listening ? 'bg-primary animate-pulse' : 'bg-fg-muted'}
           `}
         />
       ))}
