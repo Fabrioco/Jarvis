@@ -52,23 +52,23 @@ export default function ChatScreen() {
 
   return (
     <Screen>
-      <View className="flex-row items-center gap-2 px-4 py-3 border-b border-slate-800/60 bg-slate-900/40 z-10">
+      <View className="flex-row items-center gap-2 px-4 py-3 border-b border-border bg-surface/80 z-10">
         <Pressable
           onPress={() => router.back()}
           accessibilityLabel="Voltar"
-          className="h-10 w-10 items-center justify-center rounded-full bg-white/10"
+          className="h-10 w-10 items-center justify-center rounded-full bg-surface"
         >
-          <Ionicons name="arrow-back-outline" size={20} color="#cbd5e1" />
+          <Ionicons name="arrow-back-outline" size={20} color="var(--color-fg-secondary)" />
         </Pressable>
         <View className="flex-1">
-          <Text className="text-lg font-bold tracking-tight text-slate-100">Conversa</Text>
+          <Text className="text-lg font-bold tracking-tight text-fg">Conversa</Text>
           <View className="flex-row items-center gap-1.5">
-            <View className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-            <Text className="text-[10px] font-mono text-slate-500">omniroute/free · mock</Text>
+            <View className="h-1.5 w-1.5 rounded-full bg-success" />
+            <Text className="text-[10px] font-mono text-fg-muted">omniroute/free · mock</Text>
           </View>
         </View>
-        <View className="rounded-full border border-slate-700 px-2.5 py-1">
-          <Text className="text-[10px] font-mono text-slate-400">{messages.length} msgs</Text>
+        <View className="rounded-full border border-border px-2.5 py-1">
+          <Text className="text-[10px] font-mono text-fg-muted">{messages.length} msgs</Text>
         </View>
       </View>
 
@@ -82,9 +82,9 @@ export default function ChatScreen() {
           <MessageBubble key={message.id} message={message} />
         ))}
         {sending ? (
-          <View className="mb-2 flex-row items-center gap-2 self-start rounded-2xl border border-slate-800 bg-slate-900 px-4 py-2.5">
-            <Ionicons name="ellipsis-horizontal" size={14} color="#64748b" />
-            <Text className="text-xs font-mono text-slate-500">Jarvis está digitando…</Text>
+          <View className="mb-2 flex-row items-center gap-2 self-start rounded-2xl border border-border bg-surface px-4 py-2.5">
+            <Ionicons name="ellipsis-horizontal" size={14} color="var(--color-fg-muted)" />
+            <Text className="text-xs font-mono text-fg-muted">Jarvis está digitando…</Text>
           </View>
         ) : null}
       </ScrollView>

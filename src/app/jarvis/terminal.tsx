@@ -21,7 +21,7 @@ export default function TerminalScreen() {
   };
 
   return (
-    <Screen>
+    <Screen className="bg-bg">
       <TerminalWindow lines={lines} onSend={handleSend} />
     </Screen>
   );

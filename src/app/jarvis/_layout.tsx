@@ -5,7 +5,6 @@ export default function JarvisLayout() {
     <Stack
       screenOptions={{
         headerShown: false,
-        contentStyle: { backgroundColor: '#020617' },
       }}
     >
       <Stack.Screen name="index" />
