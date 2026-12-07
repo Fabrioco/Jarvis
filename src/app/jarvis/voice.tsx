@@ -6,6 +6,7 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { Screen } from '@/components/jarvis/screen';
 import { VoiceWave } from '@/components/jarvis/voice-wave';
+import { JarvisSkiaCore } from '@/components/jarvis/jarvis-skia-core';
 import { MicButton } from '@/components/jarvis/mic-button';
 import { useVoice } from '@/hooks';
 
@@ -31,6 +32,7 @@ export default function VoiceScreen() {
   };
 
   React.useEffect(() => {
+    // Avoid noisy socket errors in Expo Go when no gateway is configured.
     connectSocket();
   }, [connectSocket]);
 
@@ -62,6 +64,7 @@ export default function VoiceScreen() {
 
       <ScrollView contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 32 }}>
         <View className="items-center gap-3 rounded-2xl border border-border bg-surface/60 px-4 py-6">
+          <JarvisSkiaCore />
           <VoiceWave listening={isListening} />
 
           <Text className="text-2xl font-bold text-fg">
@@ -70,7 +73,7 @@ export default function VoiceScreen() {
           <Text className="max-w-[260px] text-center text-xs leading-relaxed text-fg-muted">
             {isListening
               ? 'Fale algo como: "Jarvis, roda os testes do FilaDoDia".'
-              : 'Toque no botão para iniciar o reconhecimento de voz.'}
+              : 'Toque no botão para iniciar. No Expo Go, a voz usa simulação (STT real requer Development Build).'}
           </Text>
 
           <MicButton
