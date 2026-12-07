@@ -1,4 +1,4 @@
-import { FadeIn, FadeInDown, useReducedMotion } from 'react-native-reanimated';
+import { FadeIn, FadeInDown, LinearTransition, useReducedMotion } from 'react-native-reanimated';
 
 import { usePreferences } from './preferences';
 
@@ -24,6 +24,10 @@ export const SPRING_PRESS = {
 /** Intervalo entre itens de uma entrada em cascata. */
 export const STAGGER = 40;
 
+export const LAYOUT_TRANSITION = LinearTransition.springify()
+  .damping(SPRING_SOFT.damping)
+  .stiffness(SPRING_SOFT.stiffness);
+
 /**
  * Entrada padrão: deslocamento + fade. Com movimento reduzido, apenas fade.
  * As duas opções animam somente `opacity` e `transform`.
@@ -47,5 +51,6 @@ export function useMotion() {
   return {
     reduced,
     entering: (delay = 0) => entrance(delay, reduced),
+    layout: reduced ? undefined : LAYOUT_TRANSITION,
   };
 }

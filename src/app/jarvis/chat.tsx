@@ -7,6 +7,7 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import { MessageBubble } from '@/components/jarvis/message-bubble';
 import { MessageInput } from '@/components/jarvis/message-input';
 import { Screen } from '@/components/jarvis/screen';
+import { useChat } from '@/hooks';
 import { MOCK_MESSAGES, MOCK_REPLY, type JarvisMessage } from '@/lib/mock-data';
 
 const timeNow = () => {
@@ -18,9 +19,21 @@ export default function ChatScreen() {
   const router = useRouter();
   const scrollRef = React.useRef<React.ComponentRef<typeof ScrollView>>(null);
   const replyTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
-  const [messages, setMessages] = React.useState<JarvisMessage[]>(MOCK_MESSAGES);
   const [draft, setDraft] = React.useState('');
   const [sending, setSending] = React.useState(false);
+  const [useMock, setUseMock] = React.useState(true);
+
+  const {
+    messages: socketMessages,
+    isConnected,
+    isTyping,
+    sendMessage,
+    clear,
+  } = useChat();
+
+  const [localMessages, setLocalMessages] = React.useState<JarvisMessage[]>(MOCK_MESSAGES);
+
+  const displayMessages = useMock ? localMessages : socketMessages;
 
   React.useEffect(
     () => () => {
@@ -34,20 +47,36 @@ export default function ChatScreen() {
     if (!text || sending) return;
 
     const id = `u-${Date.now()}`;
-    setMessages((prev) => [
-      ...prev,
-      { id, role: 'user', content: text, createdAt: timeNow() },
-    ]);
-    setDraft('');
-    setSending(true);
+    const newMessage: JarvisMessage = { id, role: 'user', content: text, createdAt: timeNow() };
 
-    replyTimer.current = setTimeout(() => {
-      setMessages((prev) => [
-        ...prev,
-        { id: `a-${Date.now()}`, role: 'assistant', content: MOCK_REPLY, createdAt: timeNow() },
-      ]);
-      setSending(false);
-    }, 900);
+    if (useMock) {
+      setLocalMessages((prev) => [...prev, newMessage]);
+      setDraft('');
+      setSending(true);
+
+      replyTimer.current = setTimeout(() => {
+        setLocalMessages((prev) => [
+          ...prev,
+          { id: `a-${Date.now()}`, role: 'assistant', content: MOCK_REPLY, createdAt: timeNow() },
+        ]);
+        setSending(false);
+      }, 900);
+    } else {
+      setDraft('');
+      sendMessage(text);
+    }
+  };
+
+  const handleClear = () => {
+    if (useMock) {
+      setLocalMessages([]);
+    } else {
+      clear();
+    }
+  };
+
+  const handleToggleMock = () => {
+    setUseMock((v) => !v);
   };
 
   return (
@@ -63,12 +92,14 @@ export default function ChatScreen() {
         <View className="flex-1">
           <Text className="text-lg font-bold tracking-tight text-fg">Conversa</Text>
           <View className="flex-row items-center gap-1.5">
-            <View className="h-1.5 w-1.5 rounded-full bg-success" />
-            <Text className="text-[10px] font-mono text-fg-muted">omniroute/free · mock</Text>
+            <View className={`h-1.5 w-1.5 rounded-full ${isConnected ? 'bg-success' : 'bg-fg-muted'}`} />
+            <Text className="text-[10px] font-mono text-fg-muted">
+              {isConnected ? 'conectado' : 'mock'}
+            </Text>
           </View>
         </View>
         <View className="rounded-full border border-border px-2.5 py-1">
-          <Text className="text-[10px] font-mono text-fg-muted">{messages.length} msgs</Text>
+          <Text className="text-[10px] font-mono text-fg-muted">{displayMessages.length} msgs</Text>
         </View>
       </View>
 
@@ -78,13 +109,15 @@ export default function ChatScreen() {
         keyboardShouldPersistTaps="handled"
         onContentSizeChange={() => scrollRef.current?.scrollToEnd({ animated: true })}
       >
-        {messages.map((message) => (
+        {displayMessages.map((message) => (
           <MessageBubble key={message.id} message={message} />
         ))}
-        {sending ? (
+        {(sending || isTyping) ? (
           <View className="mb-2 flex-row items-center gap-2 self-start rounded-2xl border border-border bg-surface px-4 py-2.5">
             <Ionicons name="ellipsis-horizontal" size={14} color="var(--color-fg-muted)" />
-            <Text className="text-xs font-mono text-fg-muted">Jarvis está digitando…</Text>
+            <Text className="text-xs font-mono text-fg-muted">
+              {isTyping ? 'Jarvis está digitando…' : 'Enviando…'}
+            </Text>
           </View>
         ) : null}
       </ScrollView>
@@ -93,9 +126,28 @@ export default function ChatScreen() {
         value={draft}
         onChangeText={setDraft}
         onSend={handleSend}
-        sending={sending}
-        placeholder="Escreva uma mensagem…"
+        sending={sending || isTyping}
+        placeholder={useMock ? 'Escreva uma mensagem…' : 'Conectado - escreva uma mensagem…'}
       />
+
+      <View className="flex-row items-center justify-between px-4 py-2 border-t border-border bg-surface/80">
+        <Pressable
+          onPress={handleClear}
+          className="flex-row items-center gap-1.5 text-sm text-fg-muted"
+        >
+          <Ionicons name="trash-outline" size={16} />
+          <Text>Limpar</Text>
+        </Pressable>
+        <Pressable
+          onPress={handleToggleMock}
+          className={`flex-row items-center gap-1.5 px-2 py-1 rounded-full border ${
+            useMock ? 'bg-primary/10 border-primary text-primary' : 'bg-surface border-border text-fg-secondary'
+          }`}
+        >
+          <Ionicons name={useMock ? 'flask-outline' : 'wifi-outline'} size={14} />
+          <Text className="text-[11px] font-mono">{useMock ? 'Mock' : 'Conectado'}</Text>
+        </Pressable>
+      </View>
     </Screen>
   );
 }
