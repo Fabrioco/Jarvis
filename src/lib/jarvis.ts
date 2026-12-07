@@ -3,7 +3,7 @@ export type JarvisDeckButton = {
   label: string;
   description: string;
   icon: string;
-  color: string;
+  color: 'accent' | 'fg' | 'success' | 'fg-muted';
   route: string;
 };
 
@@ -13,7 +13,7 @@ export const JARVIS_DECK_BUTTONS: JarvisDeckButton[] = [
     label: 'Conversar',
     description: 'Chat com o OpenCode',
     icon: 'chatbubble-ellipses-outline',
-    color: 'brand-500',
+    color: 'accent',
     route: '/jarvis/chat',
   },
   {
@@ -21,7 +21,7 @@ export const JARVIS_DECK_BUTTONS: JarvisDeckButton[] = [
     label: 'Terminal',
     description: 'Sessão local',
     icon: 'terminal-outline',
-    color: 'brand-600',
+    color: 'fg',
     route: '/jarvis/terminal',
   },
   {
@@ -29,7 +29,7 @@ export const JARVIS_DECK_BUTTONS: JarvisDeckButton[] = [
     label: 'Voz',
     description: 'Comandos falados',
     icon: 'mic-outline',
-    color: 'emerald-500',
+    color: 'success',
     route: '/jarvis/voice',
   },
   {
@@ -37,7 +37,7 @@ export const JARVIS_DECK_BUTTONS: JarvisDeckButton[] = [
     label: 'Ajustes',
     description: 'Conexão e modelo',
     icon: 'settings-outline',
-    color: 'slate-500',
+    color: 'fg-muted',
     route: '/jarvis/settings',
   },
 ];
