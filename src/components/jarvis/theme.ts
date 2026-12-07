@@ -16,7 +16,7 @@ export const MONO_FONT =
 
 /** Motion constants per spec */
 export const SPRING_SOFT = { damping: 18, stiffness: 180 } as const;
-export const SPRING_PRESS = { damping: 16, stiffness: 260 } as const;
+export const SPRING_PRESS = { damping: 15, stiffness: 400, mass: 0.9 } as const;
 export const DURATION_FAST = 150;
 export const DURATION_BASE = 220;
 export const DURATION_SLOW = 360;

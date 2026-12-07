@@ -1,11 +1,15 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { Pressable, Text, View } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 
+import { useMotion } from '@/lib/motion';
 import { MonoText } from './mono-text';
 import { PulseDot } from './pulse-dot';
 import { useTheme } from '@/lib/theme';
-import { SEMANTIC_HEX } from './theme';
+import { SPRING_PRESS, SEMANTIC_HEX } from './theme';
+
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 function Sigil() {
   return (
@@ -19,7 +23,10 @@ function Sigil() {
 export function JarvisHeader() {
   const router = useRouter();
   const { mode } = useTheme();
+  const { reduced } = useMotion();
   const hex = SEMANTIC_HEX[mode];
+  const settingsScale = useSharedValue(1);
+  const settingsStyle = useAnimatedStyle(() => ({ transform: [{ scale: settingsScale.value }] }));
 
   return (
     <View className="flex-row items-center gap-2.5 px-4 py-3">
@@ -46,16 +53,23 @@ export function JarvisHeader() {
         <MonoText className="text-[8px] tracking-[0.14em] text-success">ONLINE</MonoText>
       </View>
 
-      <Pressable
+      <AnimatedPressable
         onPress={() => router.push('/jarvis/settings' as any)}
+        onPressIn={() => {
+          if (!reduced) settingsScale.set(withSpring(0.94, SPRING_PRESS));
+        }}
+        onPressOut={() => {
+          if (!reduced) settingsScale.set(withSpring(1, SPRING_PRESS));
+        }}
         accessibilityRole="button"
         accessibilityLabel="Abrir configurações"
         hitSlop={6}
         android_ripple={{ color: hex.primary }}
         className="h-9 w-9 items-center justify-center overflow-hidden rounded-xl border border-border bg-surface/70"
+        style={settingsStyle}
       >
         <Ionicons name="options-outline" size={17} color={hex['fg-muted']} />
-      </Pressable>
+      </AnimatedPressable>
     </View>
   );
 }

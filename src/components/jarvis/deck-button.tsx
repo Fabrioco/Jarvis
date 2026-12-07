@@ -1,13 +1,17 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import Animated, {
+  Easing,
+  interpolate,
   useAnimatedStyle,
-  useReducedMotion,
   useSharedValue,
+  withRepeat,
   withSpring,
+  withTiming,
 } from 'react-native-reanimated';
 import { useTheme } from '@/lib/theme';
+import { useMotion } from '@/lib/motion';
 import { SEMANTIC_HEX, alpha, SPRING_PRESS } from './theme';
 
 import type { JarvisDeckButton } from '@/lib/jarvis';
@@ -66,19 +70,41 @@ function Badge({ type, count, color }: BadgeProps) {
 }
 
 export function DeckButton({ button, accent, index, onPress, badge }: Props) {
-  const reduced = useReducedMotion();
+  const { reduced } = useMotion();
   const { mode } = useTheme();
   const hex = SEMANTIC_HEX[mode];
   const [pressed, setPressed] = useState(false);
   const scale = useSharedValue(1);
+  const glow = useSharedValue(0);
+
+  useEffect(() => {
+    if (reduced) {
+      glow.value = 0;
+      return;
+    }
+    glow.value = withRepeat(
+      withTiming(1, { duration: 2200, easing: Easing.inOut(Easing.quad) }),
+      -1,
+      true,
+    );
+  }, [glow, reduced]);
 
   const animatedStyle = useAnimatedStyle(() => ({
     transform: [{ scale: scale.value }],
   }));
 
+  const iconGlowStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: 1 + interpolate(glow.value, [0, 1], [0, 0.04]) }],
+    opacity: interpolate(glow.value, [0, 1], [0.92, 1]),
+  }));
+
+  const cornerStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(glow.value, [0, 1], [0.45, 1]),
+  }));
+
   const handlePressIn = () => {
     setPressed(true);
-    if (!reduced) scale.set(withSpring(0.96, SPRING_PRESS));
+    if (!reduced) scale.set(withSpring(0.965, SPRING_PRESS));
   };
 
   const handlePressOut = () => {
@@ -104,15 +130,18 @@ export function DeckButton({ button, accent, index, onPress, badge }: Props) {
         }}
       >
         <View className="flex-row items-start justify-between">
-          <View
+          <Animated.View
             className="h-10 w-10 items-center justify-center rounded-xl border"
-            style={{
-              backgroundColor: alpha(accent, pressed ? 0.15 : 0.08),
-              borderColor: alpha(accent, pressed ? 0.4 : 0.2),
-            }}
+            style={[
+              {
+                backgroundColor: alpha(accent, pressed ? 0.15 : 0.08),
+                borderColor: alpha(accent, pressed ? 0.4 : 0.2),
+              },
+              iconGlowStyle,
+            ]}
           >
             <Ionicons name={button.icon as any} size={19} color={accent} />
-          </View>
+          </Animated.View>
 
           <View className="items-end">
             <MonoText className="text-[8px] tracking-[0.2em] text-fg-muted/60">
@@ -143,10 +172,10 @@ export function DeckButton({ button, accent, index, onPress, badge }: Props) {
           </Text>
         </View>
 
-        <View
+        <Animated.View
           pointerEvents="none"
           className="absolute bottom-2.5 right-2.5 h-2 w-2 border-b border-r"
-          style={{ borderColor: alpha(accent, pressed ? 0.5 : 0.2) }}
+          style={[{ borderColor: alpha(accent, pressed ? 0.55 : 0.25) }, cornerStyle]}
         />
       </Pressable>
     </Animated.View>

@@ -3,8 +3,10 @@ import { Pressable, Text, View, Platform } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { usePathname, useRouter } from 'expo-router';
 import { BlurView } from 'expo-blur';
+import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import { useMotion } from '@/lib/motion';
+import { SEMANTIC_HEX, SPRING_PRESS } from './theme';
 import { useTheme } from '@/lib/theme';
-import { SEMANTIC_HEX } from '@/components/jarvis/theme';
 
 type TabItem = {
   id: string;
@@ -20,6 +22,51 @@ const TABS: TabItem[] = [
   { id: 'settings', label: 'Ajustes', icon: 'settings-outline', route: '/jarvis/settings' },
 ];
 
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
+
+function NavTab({
+  tab,
+  active,
+  color,
+  muted,
+  onPress,
+}: {
+  tab: TabItem;
+  active: boolean;
+  color: string;
+  muted: string;
+  onPress: () => void;
+}) {
+  const { reduced } = useMotion();
+  const scale = useSharedValue(1);
+  const style = useAnimatedStyle(() => ({
+    transform: [{ scale: scale.value }],
+  }));
+
+  return (
+    <AnimatedPressable
+      onPress={onPress}
+      onPressIn={() => {
+        if (!reduced) scale.set(withSpring(0.94, SPRING_PRESS));
+      }}
+      onPressOut={() => {
+        if (!reduced) scale.set(withSpring(1, SPRING_PRESS));
+      }}
+      accessibilityRole="button"
+      accessibilityLabel={tab.label}
+      className={`flex-col items-center justify-center rounded-xl px-3 py-1.5 ${
+        active ? 'bg-surface/60 border border-border' : ''
+      }`}
+      style={style}
+    >
+      <Ionicons name={tab.icon as any} size={22} color={active ? color : muted} />
+      <Text className={`mt-0.5 text-[13px] font-medium ${active ? 'text-fg' : 'text-fg-secondary'}`}>
+        {tab.label}
+      </Text>
+    </AnimatedPressable>
+  );
+}
+
 export function BottomNav() {
   const router = useRouter();
   const pathname = usePathname();
@@ -33,30 +80,15 @@ export function BottomNav() {
         <View className="flex-row items-center justify-around px-4 pb-6 pt-2">
           {TABS.map((tab) => {
             const isActive = pathname === tab.route || (tab.route === '/jarvis/chat' && pathname === '/jarvis');
-
             return (
-              <Pressable
+              <NavTab
                 key={tab.id}
+                tab={tab}
+                active={isActive}
+                color={hex.fg}
+                muted={hex['fg-muted']}
                 onPress={() => router.push(tab.route as any)}
-                accessibilityRole="button"
-                accessibilityLabel={tab.label}
-                className={`flex-col items-center justify-center rounded-xl px-3 py-1.5 ${
-                  isActive ? 'bg-surface/60 border border-border' : ''
-                }`}
-              >
-                <Ionicons
-                  name={tab.icon as any}
-                  size={22}
-                  color={isActive ? hex.fg : hex['fg-muted']}
-                />
-                <Text
-                  className={`mt-0.5 text-[13px] font-medium ${
-                    isActive ? 'text-fg' : 'text-fg-secondary'
-                  }`}
-                >
-                  {tab.label}
-                </Text>
-              </Pressable>
+              />
             );
           })}
         </View>

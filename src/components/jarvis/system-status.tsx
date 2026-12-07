@@ -1,5 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
+import { useEffect } from 'react';
 import { View } from 'react-native';
+import Animated, { Easing, interpolate, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
+import { useMotion } from '@/lib/motion';
 import { useTheme } from '@/lib/theme';
 import { SEMANTIC_HEX } from './theme';
 
@@ -29,10 +32,42 @@ const LABELS: Record<string, string> = {
 
 export function SystemStatus() {
   const { mode } = useTheme();
+  const { reduced } = useMotion();
   const hex = SEMANTIC_HEX[mode];
+  const breathe = useSharedValue(0);
+
+  useEffect(() => {
+    if (reduced) {
+      breathe.value = 0;
+      return;
+    }
+    breathe.value = withRepeat(
+      withTiming(1, { duration: 2400, easing: Easing.inOut(Easing.quad) }),
+      -1,
+      true,
+    );
+  }, [breathe, reduced]);
+
+  const topGlowStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(breathe.value, [0, 1], [0.15, 0.45]),
+  }));
 
   return (
-    <View className="rounded-2xl border border-border bg-surface">
+    <View className="rounded-2xl border border-border bg-surface overflow-hidden">
+      <Animated.View
+        pointerEvents="none"
+        style={[
+          {
+            position: 'absolute',
+            left: 16,
+            right: 16,
+            top: 0,
+            height: 1,
+            backgroundColor: hex.success,
+          },
+          topGlowStyle,
+        ]}
+      />
       <View className="flex-row">
         {MOCK_STATUS.map((item, index) => {
           const colorKey = TONE_KEY[item.tone];
