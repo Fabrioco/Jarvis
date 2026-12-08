@@ -274,9 +274,15 @@ export async function getGatewayHealth(connection?: Partial<AuthConnection>): Pr
   return gatewayJson<HealthResponse>('/api/health', { method: 'GET', connection, timeoutMs: 5000 });
 }
 
+export type SessionsResponse = {
+  count: number;
+  sessions: SessionItem[];
+  [key: string]: unknown;
+};
+
 // Endpoints abaixo serão confirmados/ajustados nas próximas etapas (sessões/chat reais).
-export async function listSessions(connection?: Partial<AuthConnection>): Promise<SessionItem[]> {
-  return gatewayJson<SessionItem[]>('/api/sessions', { method: 'GET', connection });
+export async function listSessions(connection?: Partial<AuthConnection>): Promise<SessionsResponse> {
+  return gatewayJson<SessionsResponse>('/api/sessions', { method: 'GET', connection });
 }
 
 export async function listSessionMessages(

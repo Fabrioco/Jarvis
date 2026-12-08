@@ -41,7 +41,7 @@ Este roteiro organiza a migração do app (hoje com mocks) para dados reais do g
 - [x] Criar roteiro
 - [x] 1. Autenticação (base implementada)
 - [x] 2. Cliente de API/gateway (base implementada)
-- [ ] 3. Sessões reais
+- [x] 3. Sessões reais (concluído)
 - [ ] 4. Chat real
 - [ ] 5. Terminal real
 - [ ] 6. Voz/status/tarefas reais
