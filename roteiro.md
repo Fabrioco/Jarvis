@@ -95,15 +95,22 @@ Este roteiro organiza a migração do app (hoje com mocks) para dados reais do g
 
 ---
 
-## 3. Sessões reais
+## 3. Sessões reais (concluído)
 
 **Objetivo:** substituir `MOCK_SESSIONS` por sessões reais.
 
 ### Passos
-- [ ] Criar hook `useSessions()`.
-- [ ] Buscar sessões do gateway.
-- [ ] Mapear status/ícones para o UI existente.
-- [ ] Manter fallback vazio/erro com estado claro.
+- [x] Criar hook `useSessions()`.
+- [x] Buscar sessões do gateway via `GET /api/sessions`.
+- [x] Mapear status/ícones para o UI existente.
+- [x] Manter fallback vazio/erro com estado claro.
+- [x] Corrigir autenticação: endpoints `/api/*` exigem **management token** separado do token de chat. Adicionado `managementToken` ao contexto de auth (`src/lib/auth.tsx`), cliente de API (`src/lib/api.ts`), tela de conexão (`src/app/connect.tsx`) e ajustes (`src/app/jarvis/settings.tsx`). Management token padrão: `sk_omniroute`.
+
+### Critério de pronto
+- A lista de sessões na Home mostra dados reais do gateway.
+- Filtros continuam funcionando com os dados reais.
+- Estado de carregamento e erro visíveis.
+- Endpoints `/api/*` usam management token; endpoints `/v1/*` usam token de chat.
 
 ---
 
@@ -160,7 +167,7 @@ Este roteiro organiza a migração do app (hoje com mocks) para dados reais do g
 1. Confirmar PC ligado + OmniRoute rodando + Tailscale ativo (PC e celular).
 2. No app, usar gateway `http://100.84.252.13:20128` (ou `tailscale ip -4` do PC se mudar).
 3. Rodar app no Expo Go (`npx expo start`) e validar `/api/health` pela tela de conexão.
-4. Continuar pela **Etapa 3 (Sessões reais)**.
+4. Continuar pela **Etapa 4 (Chat real)**.
 5. Depois atacar o bug da voz (repetição/eco) antes de integrar voz real.
 
 ## Notas técnicas
