@@ -40,7 +40,7 @@ Este roteiro organiza a migração do app (hoje com mocks) para dados reais do g
 
 - [x] Criar roteiro
 - [x] 1. Autenticação (base implementada)
-- [ ] 2. Cliente de API/gateway
+- [x] 2. Cliente de API/gateway (base implementada)
 - [ ] 3. Sessões reais
 - [ ] 4. Chat real
 - [ ] 5. Terminal real
@@ -80,15 +80,15 @@ Este roteiro organiza a migração do app (hoje com mocks) para dados reais do g
 
 ---
 
-## 2. Cliente de API/gateway (PRÓXIMO)
+## 2. Cliente de API/gateway (concluída - base)
 
 **Objetivo:** centralizar chamadas HTTP ao gateway.
 
 ### Passos
-- [ ] Criar `src/lib/api.ts` (fetch wrapper com base URL + Authorization + timeout).
-- [ ] Tratar erros (401/403/timeout/rede) com tipo de erro padronizado.
-- [ ] Expor funções tipadas (health, sessions, messages etc.).
-- [ ] Reaproveitar o cliente no teste de conexão (connect/settings) para evitar duplicação.
+- [x] Criar `src/lib/api.ts` (fetch wrapper com base URL + Authorization + timeout).
+- [x] Tratar erros (401/403/timeout/rede) com tipo de erro padronizado.
+- [x] Expor funções tipadas (health, sessions, messages etc.) *(sessions/messages provisórios; validar na etapa 3/4)*.
+- [x] Reaproveitar o cliente no teste de conexão (connect/settings) para evitar duplicação.
 
 ### Critério de pronto
 - Nenhuma tela chama `fetch` direto com URL/token espalhado.
@@ -160,7 +160,7 @@ Este roteiro organiza a migração do app (hoje com mocks) para dados reais do g
 1. Confirmar PC ligado + OmniRoute rodando + Tailscale ativo (PC e celular).
 2. No app, usar gateway `http://100.84.252.13:20128` (ou `tailscale ip -4` do PC se mudar).
 3. Rodar app no Expo Go (`npx expo start`) e validar `/api/health` pela tela de conexão.
-4. Continuar pela **Etapa 2 (Cliente de API/gateway)**.
+4. Continuar pela **Etapa 3 (Sessões reais)**.
 5. Depois atacar o bug da voz (repetição/eco) antes de integrar voz real.
 
 ## Notas técnicas
