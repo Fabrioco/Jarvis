@@ -39,23 +39,28 @@ Este roteiro organiza a evolução do app Jarvis para se comunicar diretamente c
 - [x] 1. Autenticação & Conexão
 - [x] 2. Cliente de API/Gateway
 - [x] 3. Sessões e Fallback
-- [ ] 4. Chat real com OpenCode (Agente / Tarefas) ← PRÓXIMO
+- [x] 4. Chat real com OpenCode (Agente / Tarefas) ← CONCLUÍDO
 - [ ] 5. Terminal real & Execução de comandos remotos
 - [ ] 6. Correção do bug de eco na voz (fluxo simples de STT -> Envio -> Resposta)
 - [ ] 7. Polish final e build EAS de produção
 
 ---
 
-## 4. Chat real com OpenCode (Próximo passo)
+## 4. Chat real com OpenCode (concluído)
 
 **Objetivo:** Enviar mensagens do chat do app para o OpenCode e receber as respostas do agente em tempo real (para gerenciar tarefas enquanto estiver longe do PC).
 
 ### Passos
-- [ ] Usar `sendChatMessage()` em `src/lib/api.ts` (endpoint `/v1/chat/completions`).
-- [ ] Criar hook `useChat()` para gerenciar mensagens e streaming.
-- [ ] Conectar o chat (`src/app/jarvis/chat.tsx`) ao hook.
-- [ ] Enviar prompt do usuário e renderizar a resposta do agente.
-- [ ] Suportar histórico de mensagens por sessão.
+- [x] Usar `sendChatMessage()` em `src/lib/api.ts` (endpoint `/v1/chat/completions`).
+- [x] Criar hook `useChat()` com suporte a WebSocket e fallback HTTP REST (`src/hooks/useTerminal.ts`).
+- [x] Conectar o chat (`src/app/jarvis/chat.tsx`) ao hook.
+- [x] Enviar prompt do usuário e renderizar a resposta do agente.
+- [x] Suportar histórico de mensagens por sessão.
+
+### Critério de pronto
+- Chat envia mensagens para o OpenCode via HTTP REST quando WebSocket não está disponível.
+- Resposta do agente é exibida na tela de chat.
+- Toggle entre mock e modo conectado funciona corretamente.
 
 ---
 
