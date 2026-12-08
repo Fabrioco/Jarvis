@@ -42,7 +42,7 @@ Este roteiro organiza a evolução do app Jarvis para se comunicar diretamente c
 - [x] 4. Chat real com OpenCode (Agente / Tarefas) ← CONCLUÍDO
 - [x] 5. Terminal real & Execução de comandos remotos (base implementada)
 - [x] 6. Correção do bug de eco na voz (fluxo simples de STT -> Envio -> Resposta)
-- [ ] 7. Polish final e build EAS de produção
+- [ ] 7. Polish final e build EAS de produção (em andamento)
 
 ---
 
