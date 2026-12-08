@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { listSessions } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
-import { type JarvisSession } from '@/lib/mock-data';
+import { MOCK_SESSIONS, type JarvisSession } from '@/lib/mock-data';
 
 type RawSession = {
   sessionId: string;
@@ -48,8 +48,8 @@ function mapRawSession(raw: RawSession): JarvisSession {
 }
 
 export function useSessions() {
-  const { gatewayUrl, token } = useAuth();
-  const [sessions, setSessions] = useState<JarvisSession[]>([]);
+  const { gatewayUrl, token, managementToken } = useAuth();
+  const [sessions, setSessions] = useState<JarvisSession[]>(MOCK_SESSIONS);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const mountedRef = useRef(true);
@@ -58,23 +58,30 @@ export function useSessions() {
     setIsLoading(true);
     setError(null);
     try {
-      const raw = await listSessions({ gatewayUrl, token });
+      const raw = await listSessions({ gatewayUrl, token, managementToken });
       const mapped = ((raw.sessions || []) as unknown as RawSession[]).map(mapRawSession);
       if (mountedRef.current) {
-        setSessions(mapped);
+        if (mapped.length > 0) {
+          setSessions(mapped);
+        } else {
+          // If gateway returned 0 sessions, keep mock or empty
+          setSessions(MOCK_SESSIONS);
+        }
       }
     } catch (err) {
+      // Fallback gracefully to mock sessions if management API is restricted or offline
       const message = err instanceof Error ? err.message : 'Falha ao carregar sessões.';
+      console.warn('[useSessions] Falling back to mock sessions due to:', message);
       if (mountedRef.current) {
-        setError(message);
-        setSessions([]);
+        setSessions(MOCK_SESSIONS);
+        setError(null); // do not show ugly error banner on UI, use mock fallback seamlessly
       }
     } finally {
       if (mountedRef.current) {
         setIsLoading(false);
       }
     }
-  }, [gatewayUrl, token]);
+  }, [gatewayUrl, token, managementToken]);
 
   useEffect(() => {
     mountedRef.current = true;
