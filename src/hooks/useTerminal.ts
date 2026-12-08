@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { io, Socket } from 'socket.io-client';
-import * as SecureStore from 'expo-secure-store';
+import { getStoredConnection } from '@/lib/auth';
 
 type TerminalLine = {
   id: string;
@@ -22,11 +22,10 @@ export function useTerminal() {
 
   const connect = useCallback(async () => {
     try {
-      const gatewayUrl = await SecureStore.getItemAsync('gateway_url') || 'http://127.0.0.1:20128';
-      const token = await SecureStore.getItemAsync('auth_token');
+      const { gatewayUrl, token } = await getStoredConnection();
 
       const newSocket = io(gatewayUrl, {
-        auth: { token },
+        auth: token ? { token } : undefined,
         transports: ['websocket', 'polling'],
         reconnection: true,
         reconnectionAttempts: 5,
@@ -100,11 +99,10 @@ export function useChat() {
 
   const connect = useCallback(async () => {
     try {
-      const gatewayUrl = await SecureStore.getItemAsync('gateway_url') || 'http://127.0.0.1:20128';
-      const token = await SecureStore.getItemAsync('auth_token');
+      const { gatewayUrl, token } = await getStoredConnection();
 
       const newSocket = io(gatewayUrl, {
-        auth: { token },
+        auth: token ? { token } : undefined,
         transports: ['websocket', 'polling'],
         reconnection: true,
         reconnectionAttempts: 5,

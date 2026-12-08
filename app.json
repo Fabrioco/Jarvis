@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "jarvis-app",
+    "name": "Jarvis",
     "slug": "jarvis-app",
     "scheme": "jarvis",
     "version": "1.0.0",
@@ -16,7 +16,7 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#09090B",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -28,7 +28,8 @@
         "android.permission.FOREGROUND_SERVICE",
         "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"
       ],
-      "package": "com.fabriocode.jarvisapp"
+      "package": "com.fabriocode.jarvisapp",
+      "usesCleartextTraffic": true
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -36,7 +37,19 @@
     "plugins": [
       "expo-router",
       "expo-font",
-      "expo-splash-screen",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#09090B",
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 220,
+          "resizeMode": "contain",
+          "dark": {
+            "backgroundColor": "#09090B",
+            "image": "./assets/splash-icon.png"
+          }
+        }
+      ],
       "expo-status-bar",
       [
         "expo-audio",

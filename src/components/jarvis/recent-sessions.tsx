@@ -4,7 +4,7 @@ import { Pressable, Text, View } from 'react-native';
 import Animated, { FadeInDown, LinearTransition, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { useTheme } from '@/lib/theme';
 
-import { MOCK_SESSIONS, type JarvisSession } from '@/lib/mock-data';
+import { useSessions } from '@/hooks/useSessions';
 import { DURATION, STAGGER, useMotion } from '@/lib/motion';
 
 import { MonoText } from './mono-text';
@@ -26,7 +26,7 @@ function SessionRow({
   onPress,
   hex,
 }: {
-  session: JarvisSession;
+  session: import('@/lib/mock-data').JarvisSession;
   index: number;
   color: string;
   label: string;
@@ -106,16 +106,38 @@ export function RecentSessions({ filter = 'all' }: RecentSessionsProps) {
   const { mode } = useTheme();
   const { reduced } = useMotion();
   const hex = SEMANTIC_HEX[mode];
+  const { sessions, isLoading, error } = useSessions();
 
-  const STATUS: Record<JarvisSession['status'], { color: string; label: string }> = {
+  const STATUS: Record<string, { color: string; label: string }> = {
     ativa: { color: hex.success, label: 'Ativa' },
     'concluída': { color: hex.accent, label: 'Concluída' },
     falhou: { color: hex.danger, label: 'Falhou' },
   };
 
   const filteredSessions = filter === 'all'
-    ? MOCK_SESSIONS
-    : MOCK_SESSIONS.filter((s) => s.status === filter);
+    ? sessions
+    : sessions.filter((s) => s.status === filter);
+
+  if (isLoading) {
+    return (
+      <View className="rounded-2xl border border-border bg-surface p-6 items-center">
+        <Text className="text-[11px] font-mono text-fg-muted">Carregando sessões…</Text>
+      </View>
+    );
+  }
+
+  if (error) {
+    return (
+      <Animated.View
+        entering={FadeInDown.duration(DURATION.base)}
+        className="rounded-2xl border border-border bg-surface p-6 items-center"
+      >
+        <MonoText className="text-[11px] text-fg-muted">
+          {error}
+        </MonoText>
+      </Animated.View>
+    );
+  }
 
   if (filteredSessions.length === 0) {
     return (

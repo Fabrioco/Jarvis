@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import * as Speech from 'expo-speech';
-import * as SecureStore from 'expo-secure-store';
 import Constants from 'expo-constants';
 import { io } from 'socket.io-client';
+import { getStoredConnection } from '@/lib/auth';
 
 const DEBUG = true;
 const log = (...args: any[]) => DEBUG && console.log('[useVoice]', new Date().toISOString(), ...args);
@@ -207,8 +207,7 @@ export function useVoice() {
   const connectSocket = useCallback(async () => {
     log('Attempting to connect socket...');
     try {
-      const token = await SecureStore.getItemAsync('auth_token');
-      const gatewayUrl = await SecureStore.getItemAsync('gateway_url');
+      const { gatewayUrl, token } = await getStoredConnection();
 
       if (!gatewayUrl) {
         log('Socket skipped: gateway_url not configured');

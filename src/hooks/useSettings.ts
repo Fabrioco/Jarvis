@@ -1,80 +1,56 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
-import * as SecureStore from 'expo-secure-store';
+import { useCallback } from 'react';
+import { useAuth } from '@/lib/auth';
 
 type Settings = {
   gatewayUrl: string;
-  model: string;
   token: string;
+  model: string;
   voiceEnabled: boolean;
-  theme: 'light' | 'dark' | 'system';
 };
 
-const DEFAULT_SETTINGS: Settings = {
-  gatewayUrl: 'http://127.0.0.1:20128',
-  model: 'omniroute/free',
-  token: '',
-  voiceEnabled: true,
-  theme: 'system',
-};
-
-const STORAGE_KEY = 'jarvis_settings';
+const DEFAULT_MODEL = 'omniroute/free';
 
 export function useSettings() {
-  const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
-  const [isLoading, setIsLoading] = useState(true);
-  const initializedRef = useRef(false);
+  const { gatewayUrl, token, isLoading, saveConnection, logout, refresh } = useAuth();
 
-  const loadSettings = useCallback(async () => {
-    try {
-      const stored = await SecureStore.getItemAsync(STORAGE_KEY);
-      if (stored) {
-        const parsed = JSON.parse(stored);
-        setSettings(prev => ({ ...prev, ...parsed }));
+  // Keep a stable shape for existing screens while auth is the source of truth.
+  const settings: Settings = {
+    gatewayUrl,
+    token,
+    model: DEFAULT_MODEL,
+    voiceEnabled: true,
+  };
+
+  const updateSetting = useCallback(
+    async <K extends keyof Settings>(key: K, value: Settings[K]) => {
+      if (key === 'gatewayUrl') {
+        await saveConnection({ gatewayUrl: String(value), token });
+        return;
       }
-    } catch (err) {
-      console.error('Failed to load settings:', err);
-    }
-  }, []);
-
-  useEffect(() => {
-    if (initializedRef.current) return;
-    initializedRef.current = true;
-
-    loadSettings().then(() => {
-      // Use setTimeout to defer the state update to the next tick
-      setTimeout(() => setIsLoading(false), 0);
-    });
-  }, [loadSettings]);
-
-  const saveSettings = useCallback(async (newSettings: Partial<Settings>) => {
-    try {
-      const updated = { ...settings, ...newSettings };
-      await SecureStore.setItemAsync(STORAGE_KEY, JSON.stringify(updated));
-      setSettings(updated);
-    } catch (err) {
-      console.error('Failed to save settings:', err);
-      throw err;
-    }
-  }, [settings]);
-
-  const updateSetting = useCallback(async <K extends keyof Settings>(key: K, value: Settings[K]) => {
-    await saveSettings({ [key]: value });
-  }, [saveSettings]);
+      if (key === 'token') {
+        await saveConnection({ gatewayUrl, token: String(value) });
+        return;
+      }
+      // model/voiceEnabled are not persisted yet in this step
+    },
+    [gatewayUrl, token, saveConnection],
+  );
 
   const clearSettings = useCallback(async () => {
-    try {
-      await SecureStore.deleteItemAsync(STORAGE_KEY);
-      setSettings(DEFAULT_SETTINGS);
-    } catch (err) {
-      console.error('Failed to clear settings:', err);
-    }
-  }, []);
+    await logout();
+  }, [logout]);
 
   return {
     settings,
     isLoading,
-    saveSettings,
+    saveSettings: async (_newSettings: Partial<Settings>) => {
+      await saveConnection({
+        gatewayUrl: _newSettings.gatewayUrl ?? gatewayUrl,
+        token: _newSettings.token ?? token,
+      });
+    },
     updateSetting,
     clearSettings,
+    refresh,
   };
 }
