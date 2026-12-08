@@ -51,6 +51,8 @@ export function useVoice() {
   const isMountedRef = useRef(true);
   const initErrorRef = useRef<string | null>(null);
   const speechModuleRef = useRef<SpeechRecognitionModuleLike | null>(null);
+  const speakRef = useRef<(text: string) => Promise<void> | void>(() => {});
+  const sendMessageRef = useRef<(content: string) => void>(() => {});
 
   const getModule = useCallback(() => {
     if (!speechModuleRef.current) {
@@ -167,6 +169,21 @@ export function useVoice() {
       log('onSpeechEnd event');
       if (isMountedRef.current && !cancelled) {
         setIsListening(false);
+        // Após o usuário terminar de falar, envia a transcrição para o OpenCode
+        // e fala a resposta do agente. Isso evita loop de eco: o microfone só
+        // é reativado depois que o TTS terminar de falar.
+        const finalText = transcriptRef.current.trim();
+        if (finalText) {
+          void (async () => {
+            // Envia a mensagem para o agente via socket/HTTP
+            try {
+              sendMessageRef.current(finalText);
+            } catch {
+              // ignore send errors here; the UI will show error state
+            }
+            // Resposta do agente será falada pelo TTS quando recebida via chat:message
+          })();
+        }
       }
     };
 
@@ -237,6 +254,10 @@ export function useVoice() {
 
       newSocket.on('chat:message', (msg: any) => {
         log('Received message:', msg);
+        const content = msg?.content || msg?.message || String(msg);
+        if (content && isMountedRef.current) {
+          void speakRef.current(content);
+        }
       });
 
       newSocket.on('connect_error', (err: any) => {
@@ -263,6 +284,12 @@ export function useVoice() {
   const startListening = useCallback(async () => {
     log('=== startListening called ===');
     if (isMountedRef.current) setError(null);
+
+    // Bloqueia a escuta enquanto o app está falando (TTS ativo) para evitar eco/loop de áudio.
+    if (isSpeaking) {
+      log('startListening blocked: TTS is speaking');
+      return;
+    }
 
     try {
       const speechModule = getModule();
@@ -303,7 +330,7 @@ export function useVoice() {
       logError('Error message:', errorMsg);
       if (isMountedRef.current) setError(errorMsg);
     }
-  }, [permissionsGranted, requestPermissions, getModule, isExpoGo]);
+  }, [permissionsGranted, requestPermissions, getModule, isExpoGo, isSpeaking]);
 
   const stopListening = useCallback(async () => {
     log('=== stopListening called ===');
@@ -400,6 +427,12 @@ export function useVoice() {
       initErrorRef.current = null;
     }
   }, []);
+
+  // Sincroniza os refs sempre que speak/sendMessage mudam.
+  useEffect(() => {
+    speakRef.current = speak;
+    sendMessageRef.current = sendMessage;
+  }, [speak, sendMessage]);
 
   return {
     // State
