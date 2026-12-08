@@ -98,7 +98,7 @@ export default function SettingsScreen() {
   const handleTestGateway = async () => {
     setTestingGateway(true);
     try {
-      const result = await testGatewayConnection({ gatewayUrl: settings.gatewayUrl, token: settings.token });
+      const result = await testGatewayConnection({ gatewayUrl: settings.gatewayUrl, token: settings.token, managementToken: settings.managementToken });
       if (result.ok) {
         setDialog({
           type: 'message',
@@ -266,6 +266,17 @@ export default function SettingsScreen() {
                     <Ionicons name="refresh-outline" size={14} color="var(--color-accent)" />
                     <Text className="text-[11px] text-fg-secondary">Testar</Text>
                   </Pressable>
+                </View>
+              }
+            />
+            <SettingRow
+              icon="shield-outline"
+              title="Management Token"
+              subtitle={settings.managementToken ? `sk-••••••••••${settings.managementToken.slice(-4)}` : 'Usando padrão (sk_omniroute)'}
+              right={
+                <View className="flex-row items-center gap-1.5 rounded-full border border-border bg-surface/60 px-3 py-1.5">
+                  <Ionicons name="pencil-outline" size={14} color="var(--color-accent)" />
+                  <Text className="text-[11px] text-fg-secondary">{settings.managementToken ? 'Alterar' : 'Configurar'}</Text>
                 </View>
               }
             />

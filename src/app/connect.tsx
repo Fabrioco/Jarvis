@@ -13,12 +13,13 @@ import { SEMANTIC_HEX } from '@/components/jarvis/theme';
 
 export default function ConnectScreen() {
   const router = useRouter();
-  const { gatewayUrl: savedGatewayUrl, token: savedToken, isLoading, saveConnection } = useAuth();
+  const { gatewayUrl: savedGatewayUrl, token: savedToken, managementToken: savedManagementToken, isLoading, saveConnection } = useAuth();
   const { mode } = useTheme();
   const hex = SEMANTIC_HEX[mode];
 
   const [gatewayUrl, setGatewayUrl] = React.useState(savedGatewayUrl);
   const [token, setToken] = React.useState(savedToken);
+  const [managementToken, setManagementToken] = React.useState(savedManagementToken);
   const [testing, setTesting] = React.useState(false);
   const [saving, setSaving] = React.useState(false);
   const [dialog, setDialog] = React.useState<{ title: string; message: string; tone: 'default' | 'success' | 'danger' } | null>(null);
@@ -29,9 +30,10 @@ export default function ConnectScreen() {
     const t = setTimeout(() => {
       setGatewayUrl((prev) => (prev === savedGatewayUrl ? prev : savedGatewayUrl));
       setToken((prev) => (prev === savedToken ? prev : savedToken));
+      setManagementToken((prev) => (prev === savedManagementToken ? prev : savedManagementToken));
     }, 0);
     return () => clearTimeout(t);
-  }, [isLoading, savedGatewayUrl, savedToken]);
+  }, [isLoading, savedGatewayUrl, savedToken, savedManagementToken]);
 
   const handleTest = async () => {
     const url = gatewayUrl.trim().replace(/\/+$/, '');
@@ -41,7 +43,7 @@ export default function ConnectScreen() {
     }
     setTesting(true);
     try {
-      const result = await testGatewayConnection({ gatewayUrl: url, token: token.trim() });
+      const result = await testGatewayConnection({ gatewayUrl: url, token: token.trim(), managementToken: managementToken.trim() });
       if (result.ok) {
         setDialog({ title: 'Gateway conectado', message: result.message, tone: 'success' });
       } else if (result.reachable && !result.authOk) {
@@ -59,6 +61,7 @@ export default function ConnectScreen() {
   const handleSave = async () => {
     const url = gatewayUrl.trim().replace(/\/+$/, '');
     const nextToken = token.trim();
+    const nextManagementToken = managementToken.trim() || 'sk_omniroute';
     if (!url) {
       setDialog({ title: 'URL obrigatória', message: 'Informe a URL do gateway.', tone: 'danger' });
       return;
@@ -70,7 +73,7 @@ export default function ConnectScreen() {
 
     setSaving(true);
     try {
-      await saveConnection({ gatewayUrl: url, token: nextToken });
+      await saveConnection({ gatewayUrl: url, token: nextToken, managementToken: nextManagementToken });
       router.replace('/jarvis');
     } catch {
       setDialog({ title: 'Erro ao salvar', message: 'Não foi possível salvar a conexão neste dispositivo.', tone: 'danger' });
@@ -127,6 +130,26 @@ export default function ConnectScreen() {
             </View>
             <MonoText className="mt-2 text-[10px] text-fg-muted/70">
               O token é salvo localmente no dispositivo (SecureStore).
+            </MonoText>
+          </View>
+
+          <View>
+            <Text className="mb-2 text-xs font-semibold uppercase tracking-wider text-fg-muted">Management Token (opcional)</Text>
+            <View className="flex-row items-center rounded-xl border border-border bg-bg/60 px-3">
+              <Ionicons name="shield-outline" size={16} color={hex['fg-muted']} />
+              <TextInput
+                value={managementToken}
+                onChangeText={setManagementToken}
+                placeholder="sk_omniroute"
+                placeholderTextColor={hex['fg-muted']}
+                autoCapitalize="none"
+                autoCorrect={false}
+                secureTextEntry
+                className="flex-1 px-3 py-3 text-sm text-fg"
+              />
+            </View>
+            <MonoText className="mt-2 text-[10px] text-fg-muted/70">
+              Usado em endpoints de administração (/api/*). Padrão: sk_omniroute.
             </MonoText>
           </View>
 

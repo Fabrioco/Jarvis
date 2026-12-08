@@ -76,7 +76,7 @@ function buildUrl(baseUrl: string, path: string): string {
   return `${base}${normalizedPath}`;
 }
 
-function buildHeaders(token?: string, extra?: Record<string, string>, hasBody?: boolean): Record<string, string> {
+function buildHeaders(token?: string, managementToken?: string, extra?: Record<string, string>, hasBody?: boolean): Record<string, string> {
   const headers: Record<string, string> = {
     Accept: 'application/json',
     'bypass-tunnel-reminder': '1',
@@ -85,8 +85,12 @@ function buildHeaders(token?: string, extra?: Record<string, string>, hasBody?: 
   if (hasBody && !headers['Content-Type']) {
     headers['Content-Type'] = 'application/json';
   }
+  const trimmedManagementToken = (managementToken || '').trim();
   const trimmedToken = (token || '').trim();
-  if (trimmedToken) {
+  // Endpoints de management (/api/*) usam o management token quando disponível.
+  if (trimmedManagementToken) {
+    headers.Authorization = `Bearer ${trimmedManagementToken}`;
+  } else if (trimmedToken) {
     headers.Authorization = `Bearer ${trimmedToken}`;
   }
   return headers;
@@ -97,6 +101,7 @@ async function resolveConnection(connection?: Partial<AuthConnection>): Promise<
   return {
     gatewayUrl: normalizeGatewayUrl(connection?.gatewayUrl ?? stored.gatewayUrl),
     token: ((connection?.token ?? stored.token) || '').trim(),
+    managementToken: ((connection?.managementToken ?? stored.managementToken) || '').trim(),
   };
 }
 
@@ -141,7 +146,7 @@ export async function gatewayFetch(path: string, options: GatewayRequestOptions 
   try {
     const response = await fetch(url, {
       method,
-      headers: buildHeaders(resolved.token, headers, body !== undefined),
+      headers: buildHeaders(resolved.token, resolved.managementToken, headers, body !== undefined),
       body: body === undefined ? undefined : JSON.stringify(body),
       signal: controller.signal,
     });
