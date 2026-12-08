@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { io, Socket } from 'socket.io-client';
 import { getStoredConnection } from '@/lib/auth';
+import { sendChatMessage } from '@/lib/api';
 
 type TerminalLine = {
   id: string;
@@ -77,8 +78,13 @@ export function useTerminal() {
   }, []);
 
   useEffect(() => {
-    connect();
-    return () => disconnect();
+    const t = setTimeout(() => {
+      connect();
+    }, 0);
+    return () => {
+      clearTimeout(t);
+      disconnect();
+    };
   }, [connect, disconnect]);
 
   return {
@@ -97,23 +103,31 @@ export function useChat() {
   const [isTyping, setIsTyping] = useState(false);
   const socketRef = useRef<Socket | null>(null);
 
+  const connectionRef = useRef<{ gatewayUrl: string; token: string } | null>(null);
+
   const connect = useCallback(async () => {
     try {
       const { gatewayUrl, token } = await getStoredConnection();
+      connectionRef.current = { gatewayUrl, token };
 
+      // Tenta conectar via WebSocket (socket.io) se o servidor suportar.
       const newSocket = io(gatewayUrl, {
         auth: token ? { token } : undefined,
         transports: ['websocket', 'polling'],
         reconnection: true,
-        reconnectionAttempts: 5,
+        reconnectionAttempts: 2,
         reconnectionDelay: 1000,
       });
 
+      let wsConnected = false;
+
       newSocket.on('connect', () => {
+        wsConnected = true;
         setIsConnected(true);
       });
 
       newSocket.on('disconnect', () => {
+        wsConnected = false;
         setIsConnected(false);
       });
 
@@ -131,8 +145,16 @@ export function useChat() {
       });
 
       socketRef.current = newSocket;
+
+      // Marca como conectado mesmo se o WebSocket falhar, pois a API HTTP funciona independente.
+      setTimeout(() => {
+        if (!wsConnected) {
+          setIsConnected(true); // API HTTP está disponível
+        }
+      }, 2000);
     } catch (err) {
       console.error('Chat socket error:', err);
+      setIsConnected(true); // API HTTP ainda pode funcionar
     }
   }, []);
 
@@ -144,20 +166,58 @@ export function useChat() {
     }
   }, []);
 
-  const sendMessage = useCallback((content: string) => {
+  const sendMessage = useCallback(async (content: string) => {
+    const { gatewayUrl, token } = connectionRef.current ?? (await getStoredConnection());
+
+    // Envia via WebSocket se conectado.
     if (socketRef.current?.connected) {
       socketRef.current.emit('chat:send', { content, timestamp: new Date().toISOString() });
       setIsTyping(true);
+      return;
     }
-  }, []);
+
+    // Fallback: envia via HTTP REST (/v1/chat/completions).
+    setIsTyping(true);
+    try {
+      const response = await sendChatMessage(
+        {
+          model: 'omniroute/free',
+          messages: [
+            ...messages.map(m => ({ role: m.role, content: m.content })),
+            { role: 'user', content },
+          ],
+        },
+        { gatewayUrl, token },
+      );
+
+      const assistantContent = response.choices?.[0]?.message?.content || 'Sem resposta do agente.';
+      const assistantMessage: ChatMessage = {
+        id: `a-${Date.now()}`,
+        role: 'assistant',
+        content: assistantContent,
+        createdAt: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
+      };
+
+      setMessages(prev => [...prev, assistantMessage]);
+      setIsTyping(false);
+    } catch (err) {
+      console.error('Chat HTTP error:', err);
+      setIsTyping(false);
+    }
+  }, [messages]);
 
   const clear = useCallback(() => {
     setMessages([]);
   }, []);
 
   useEffect(() => {
-    connect();
-    return () => disconnect();
+    const t = setTimeout(() => {
+      connect();
+    }, 0);
+    return () => {
+      clearTimeout(t);
+      disconnect();
+    };
   }, [connect, disconnect]);
 
   return {
