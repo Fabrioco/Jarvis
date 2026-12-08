@@ -7,6 +7,7 @@ import { Screen } from '@/components/jarvis/screen';
 import { JarvisDialog } from '@/components/jarvis/jarvis-dialog';
 import { MonoText } from '@/components/jarvis/mono-text';
 import { useAuth } from '@/lib/auth';
+import { testGatewayConnection } from '@/lib/api';
 import { useTheme } from '@/lib/theme';
 import { SEMANTIC_HEX } from '@/components/jarvis/theme';
 
@@ -40,48 +41,13 @@ export default function ConnectScreen() {
     }
     setTesting(true);
     try {
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 5000);
-      const endpoints = ['/api/health', '/health', '/v1/models'];
-      let response: Response | null = null;
-      let lastStatus: number | null = null;
-
-      for (const endpoint of endpoints) {
-        const headers: Record<string, string> = { 'bypass-tunnel-reminder': '1' };
-        if (token.trim()) headers.Authorization = `Bearer ${token.trim()}`;
-        const res = await fetch(`${url}${endpoint}`, {
-          method: 'GET',
-          signal: controller.signal,
-          headers,
-        });
-        lastStatus = res.status;
-        if (res.ok) {
-          response = res;
-          break;
-        }
-        // 401/403 means the server is reachable (auth issue), stop probing.
-        if (res.status === 401 || res.status === 403) {
-          response = res;
-          break;
-        }
-      }
-
-      clearTimeout(timeoutId);
-
-      if (response?.ok) {
-        setDialog({ title: 'Gateway conectado', message: 'O gateway respondeu com sucesso.', tone: 'success' });
-      } else if (response && (response.status === 401 || response.status === 403)) {
-        setDialog({
-          title: 'Gateway encontrado',
-          message: `O servidor respondeu (${response.status}), mas o token foi recusado. Confira o token.`,
-          tone: 'danger',
-        });
+      const result = await testGatewayConnection({ gatewayUrl: url, token: token.trim() });
+      if (result.ok) {
+        setDialog({ title: 'Gateway conectado', message: result.message, tone: 'success' });
+      } else if (result.reachable && !result.authOk) {
+        setDialog({ title: 'Gateway encontrado', message: result.message, tone: 'danger' });
       } else {
-        setDialog({
-          title: 'Falha ao conectar',
-          message: `O gateway respondeu com status ${lastStatus ?? 'desconhecido'}. Verifique a URL e o serviço.`,
-          tone: 'danger',
-        });
+        setDialog({ title: 'Falha ao conectar', message: result.message, tone: 'danger' });
       }
     } catch {
       setDialog({ title: 'Erro de conexão', message: 'Não foi possível conectar ao gateway. Verifique a URL e a rede.', tone: 'danger' });

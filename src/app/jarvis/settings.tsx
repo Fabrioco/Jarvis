@@ -12,6 +12,7 @@ import { usePreferences } from '@/lib/preferences';
 import { useMotion } from '@/lib/motion';
 import { SPRING_PRESS, SEMANTIC_HEX } from '@/components/jarvis/theme';
 import { useSettings } from '@/hooks';
+import { testGatewayConnection } from '@/lib/api';
 
 type DialogState =
   | { type: 'none' }
@@ -97,51 +98,26 @@ export default function SettingsScreen() {
   const handleTestGateway = async () => {
     setTestingGateway(true);
     try {
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 5000);
-      const endpoints = ['/api/health', '/health', '/v1/models'];
-      let response: Response | null = null;
-      let lastStatus: number | null = null;
-
-      for (const endpoint of endpoints) {
-        const headers: Record<string, string> = { 'bypass-tunnel-reminder': '1' };
-        if (settings.token) headers.Authorization = `Bearer ${settings.token}`;
-        const res = await fetch(`${settings.gatewayUrl}${endpoint}`, {
-          method: 'GET',
-          signal: controller.signal,
-          headers,
-        });
-        lastStatus = res.status;
-        if (res.ok) {
-          response = res;
-          break;
-        }
-        if (res.status === 401 || res.status === 403) {
-          response = res;
-          break;
-        }
-      }
-
-      clearTimeout(timeoutId);
-      if (response?.ok) {
+      const result = await testGatewayConnection({ gatewayUrl: settings.gatewayUrl, token: settings.token });
+      if (result.ok) {
         setDialog({
           type: 'message',
           title: 'Gateway conectado',
           message: 'O OmniRoute respondeu com sucesso. A conexão está pronta para uso.',
           tone: 'success',
         });
-      } else if (response && (response.status === 401 || response.status === 403)) {
+      } else if (result.reachable && !result.authOk) {
         setDialog({
           type: 'message',
           title: 'Gateway encontrado',
-          message: `O servidor respondeu (${response.status}), mas o token foi recusado. Confira o token.`,
+          message: result.message,
           tone: 'danger',
         });
       } else {
         setDialog({
           type: 'message',
           title: 'Falha ao conectar',
-          message: `O gateway respondeu com status ${lastStatus ?? 'desconhecido'}. Verifique a URL e o serviço.`,
+          message: result.message,
           tone: 'danger',
         });
       }
