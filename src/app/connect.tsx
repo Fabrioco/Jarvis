@@ -91,7 +91,7 @@ export default function ConnectScreen() {
           </View>
           <Text className="mt-4 text-2xl font-bold tracking-tight text-fg">Conectar ao Jarvis</Text>
           <Text className="mt-2 max-w-[300px] text-center text-sm leading-5 text-fg-muted">
-            Informe o gateway OmniRoute/OpenCode e seu token para carregar seus dados reais.
+            Informe o gateway OpenCode e sua chave de acesso para carregar seus dados reais.
           </Text>
         </View>
 
@@ -178,7 +178,7 @@ export default function ConnectScreen() {
 
         <View className="rounded-xl border border-border bg-surface/50 px-4 py-3">
           <Text className="text-[11px] leading-relaxed text-fg-muted">
-            Dica: se o gateway estiver na sua máquina, use o IP da rede local (ex.: http://192.168.x.x:20128) em vez de localhost.
+            Dica: se o gateway OpenCode estiver na sua máquina, use o IP da rede local ou Tailscale (ex.: http://100.x.x.x:20128).
           </Text>
         </View>
       </ScrollView>

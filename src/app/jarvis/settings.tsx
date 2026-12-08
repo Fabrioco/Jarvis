@@ -103,7 +103,7 @@ export default function SettingsScreen() {
         setDialog({
           type: 'message',
           title: 'Gateway conectado',
-          message: 'O OmniRoute respondeu com sucesso. A conexão está pronta para uso.',
+          message: 'O OpenCode respondeu com sucesso. A conexão está pronta para uso.',
           tone: 'success',
         });
       } else if (result.reachable && !result.authOk) {
@@ -244,7 +244,7 @@ export default function SettingsScreen() {
           <SettingsSection title="Conexão">
             <SettingRow
               icon="server-outline"
-              title="Gateway OmniRoute"
+              title="Gateway OpenCode"
               subtitle={settings.gatewayUrl}
               right={
                 <View className="flex-row items-center gap-2">
@@ -348,7 +348,7 @@ export default function SettingsScreen() {
         <Animated.View entering={reduced ? undefined : FadeInDown.delay(240).duration(260).springify().damping(18).stiffness(180)}>
           <View className="mt-2 rounded-xl border border-border bg-surface/50 px-4 py-3">
             <Text className="text-[11px] leading-relaxed text-fg-muted">
-              As configurações são salvas localmente. A conexão real com o OpenCode/OmniRoute
+              As configurações são salvas localmente. A conexão real com o OpenCode
               requer o gateway rodando em {settings.gatewayUrl}.
             </Text>
           </View>
@@ -367,7 +367,7 @@ export default function SettingsScreen() {
       <JarvisDialog
         visible={dialog.type === 'token'}
         title="Token de acesso"
-        message="Informe o token do OmniRoute/OpenCode. Deixe em branco para remover."
+        message="Informe o token do OpenCode. Deixe em branco para remover."
         onClose={() => setDialog({ type: 'none' })}
         input={{
           value: tokenDraft,

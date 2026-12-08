@@ -1,24 +1,21 @@
 # Roteiro — Dados reais no Jarvis
 
-Este roteiro organiza a migração do app (hoje com mocks) para dados reais do gateway OpenCode/OmniRoute.
+Este roteiro organiza a migração do app (hoje com mocks) para dados reais do gateway OpenCode.
 
-## Estado atual (atualizado em 2026-12-07)
+## Estado atual (atualizado em 2026-12-08)
 
 ### Concluído nesta sessão
-- [x] Roteiro criado.
+- [x] Roteiro criado e atualizado para OpenCode como backend principal.
 - [x] **Etapa 1 — Autenticação (base implementada)**.
-- [x] Correção de conexão/teste de gateway:
-  - OmniRoute configurado para escutar na rede (`~/.omniroute/.env`: `OMNIROUTE_SERVER_HOST=0.0.0.0`) e serviço reiniciado.
-  - Teste de conexão no app passou a usar `/api/health` (fallback `/health` / `/v1/models`) e envia `Authorization` + header `bypass-tunnel-reminder` (compatível com túnel).
-  - `app.json`: `android.usesCleartextTraffic=true` (necessário para HTTP em build APK).
-- [x] Correção de abertura do app (build/EAS): rota inicial explícita (`src/app/index.tsx` com redirect), `+not-found`, e splash/ícone do app configurados.
-- [x] Tailscale configurado e validado (funcionou).
+- [x] **Etapa 2 — Cliente de API/gateway (base implementada)**.
+- [x] **Etapa 3 — Sessões reais (concluído)**.
+- [x] Migração de OmniRoute → OpenCode como backend principal (removido management token, renomeado OmniRoute para OpenCode em UI e mocks).
 
 ### Configuração de acesso (validada)
-- **Gateway (OmniRoute):** rodando no PC em `0.0.0.0:20128` (acessível na rede/Tailscale).
+- **Gateway (OpenCode/OmniRoute):** rodando no PC em `0.0.0.0:20128` (acessível na rede/Tailscale).
 - **URL para usar no app (Tailscale):** `http://100.84.252.13:20128`
-- **Health check:** `http://100.84.252.13:20128/api/health` (ou via túnel quando usado) deve retornar `{"status":"ok"...}`.
-- **Token:** chave API do OmniRoute (`sk-...`) configurada no app (não commitar).
+- **Health check:** `http://100.84.252.13:20128/api/health` deve retornar `{"status":"ok"...}`.
+- **Token:** chave API do OpenCode (`sk-...`) configurada no app (não commitar).
 - **Uso fora de casa:** funciona pelo Tailscale desde que o PC esteja ligado/com internet e Tailscale ativo no PC e no celular (mesma conta).
 
 ### Observações importantes
@@ -28,13 +25,19 @@ Este roteiro organiza a migração do app (hoje com mocks) para dados reais do g
 - **Bug conhecido (próxima correção):** na voz, o app está repetindo o que o usuário falou (provável loop/eco: capta o próprio TTS/áudio). Ajustar para fluxo simples: ouvir -> enviar -> responder (sem repetir a fala do usuário).
 
 ### Branch / commits
-- Branch atual: `feat/auth-conexao-gateway` (base `main`), working tree limpo no momento desta atualização.
+- Branch atual: `feat/opencode-backend` (base `main`), working tree limpo no momento desta atualização.
 - Commits:
   - `14b21b6` feat: adiciona ícone e splash do app
   - `b1eda14` feat: adiciona provider de autenticação
   - `34eccbf` feat: adiciona redirecionamento inicial por autenticação
   - `1ba2a4a` refatora: usa conexão unificada nos hooks
   - `3e6904c` feat: melhora ajustes e teste de conexão
+  - `69f2a07` feat: adiciona cliente de api do gateway
+  - `d54c0d8` docs: marca etapa 2 do roteiro como concluída
+  - `0381bf6` feat: integra sessões reais na home
+  - `542f257` feat: adiciona suporte a management token para endpoints /api/*
+  - `0c94536` docs: marca etapa 3 como concluída com management token
+  - *(neste PR)* feat: migra backend de OmniRoute para OpenCode
 
 ## Status das etapas
 
@@ -82,12 +85,12 @@ Este roteiro organiza a migração do app (hoje com mocks) para dados reais do g
 
 ## 2. Cliente de API/gateway (concluída - base)
 
-**Objetivo:** centralizar chamadas HTTP ao gateway.
+**Objetivo:** centralizar chamadas HTTP ao gateway OpenCode.
 
 ### Passos
 - [x] Criar `src/lib/api.ts` (fetch wrapper com base URL + Authorization + timeout).
 - [x] Tratar erros (401/403/timeout/rede) com tipo de erro padronizado.
-- [x] Expor funções tipadas (health, sessions, messages etc.) *(sessions/messages provisórios; validar na etapa 3/4)*.
+- [x] Expor funções tipadas (health, sessions, messages etc.).
 - [x] Reaproveitar o cliente no teste de conexão (connect/settings) para evitar duplicação.
 
 ### Critério de pronto
@@ -97,30 +100,28 @@ Este roteiro organiza a migração do app (hoje com mocks) para dados reais do g
 
 ## 3. Sessões reais (concluído)
 
-**Objetivo:** substituir `MOCK_SESSIONS` por sessões reais.
+**Objetivo:** substituir `MOCK_SESSIONS` por sessões reais do OpenCode.
 
 ### Passos
 - [x] Criar hook `useSessions()`.
 - [x] Buscar sessões do gateway via `GET /api/sessions`.
 - [x] Mapear status/ícones para o UI existente.
 - [x] Manter fallback vazio/erro com estado claro.
-- [x] Corrigir autenticação: endpoints `/api/*` exigem **management token** separado do token de chat. Adicionado `managementToken` ao contexto de auth (`src/lib/auth.tsx`), cliente de API (`src/lib/api.ts`), tela de conexão (`src/app/connect.tsx`) e ajustes (`src/app/jarvis/settings.tsx`). Management token padrão: `sk_omniroute`.
 
 ### Critério de pronto
 - A lista de sessões na Home mostra dados reais do gateway.
 - Filtros continuam funcionando com os dados reais.
 - Estado de carregamento e erro visíveis.
-- Endpoints `/api/*` usam management token; endpoints `/v1/*` usam token de chat.
 
 ---
 
 ## 4. Chat real
 
-**Objetivo:** mensagens reais (histórico + envio + resposta).
+**Objetivo:** mensagens reais (histórico + envio + resposta) via OpenCode.
 
 ### Passos
-- [ ] Conectar chat ao endpoint/socket real.
-- [ ] Carregar histórico real.
+- [ ] Conectar chat ao endpoint/socket real do OpenCode.
+- [ ] Carregar histórico real de mensagens.
 - [ ] Enviar mensagem e receber resposta/stream.
 - [ ] Tratar estado de digitação/erro/reconexão.
 
@@ -128,10 +129,10 @@ Este roteiro organiza a migração do app (hoje com mocks) para dados reais do g
 
 ## 5. Terminal real
 
-**Objetivo:** executar/comandar via gateway e mostrar saída real.
+**Objetivo:** executar comandos via OpenCode e mostrar saída real.
 
 ### Passos
-- [ ] Conectar terminal ao socket/canal real.
+- [ ] Conectar terminal ao socket/canal real do OpenCode.
 - [ ] Exibir stdout/stderr/status real.
 - [ ] Ações de limpar/reconectar.
 
@@ -164,7 +165,7 @@ Este roteiro organiza a migração do app (hoje com mocks) para dados reais do g
 
 ## Retomada rápida (amanhã)
 
-1. Confirmar PC ligado + OmniRoute rodando + Tailscale ativo (PC e celular).
+1. Confirmar PC ligado + OpenCode/OmniRoute rodando + Tailscale ativo (PC e celular).
 2. No app, usar gateway `http://100.84.252.13:20128` (ou `tailscale ip -4` do PC se mudar).
 3. Rodar app no Expo Go (`npx expo start`) e validar `/api/health` pela tela de conexão.
 4. Continuar pela **Etapa 4 (Chat real)**.

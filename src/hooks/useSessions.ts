@@ -40,7 +40,7 @@ function mapRawSession(raw: RawSession): JarvisSession {
   return {
     id: raw.sessionId,
     title: `Sessão ${shortId}`,
-    project: raw.connectionId ? `Conexão ${raw.connectionId.slice(0, 8)}` : 'OmniRoute',
+    project: raw.connectionId ? `Conexão ${raw.connectionId.slice(0, 8)}` : 'OpenCode',
     time: formatTime(raw.lastActive ?? raw.createdAt),
     status: inferStatus(raw),
     icon: 'code-slash-outline',

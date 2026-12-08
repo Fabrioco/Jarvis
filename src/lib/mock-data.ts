@@ -12,7 +12,7 @@ export const MOCK_MESSAGES: JarvisMessage[] = [
     id: 'm1',
     role: 'assistant',
     content:
-      'Bom dia, Fabrício. OmniRoute está online e o modelo free está pronto. O que vamos fazer hoje?',
+      'Bom dia, Fabrício. OpenCode está online e o modelo free está pronto. O que vamos fazer hoje?',
     createdAt: '09:12',
   },
   {
@@ -56,7 +56,7 @@ export const MOCK_MESSAGES: JarvisMessage[] = [
 ];
 
 export const MOCK_REPLY =
-  'Anotado. Nesta versão de demonstração eu apenas simulo a resposta — quando o OmniRoute estiver conectado, essa mensagem vai direto para o OpenCode.';
+  'Anotado. Nesta versão de demonstração eu apenas simulo a resposta — quando o OpenCode estiver conectado, essa mensagem vai direto para o agente.';
 
 export type TerminalLineKind = 'command' | 'output' | 'success' | 'error' | 'muted';
 
@@ -89,7 +89,7 @@ export type JarvisStatus = {
 };
 
 export const MOCK_STATUS: JarvisStatus[] = [
-  { id: 'gateway', label: 'OmniRoute', value: 'online', tone: 'success' },
+  { id: 'gateway', label: 'OpenCode', value: 'online', tone: 'success' },
   { id: 'model', label: 'Modelo', value: 'free', tone: 'accent' },
   { id: 'latency', label: 'Latência', value: '42 ms', tone: 'muted' },
 ];
@@ -114,7 +114,7 @@ export const MOCK_SESSIONS: JarvisSession[] = [
   },
   {
     id: 's2',
-    title: 'Configurar OmniRoute + free',
+    title: 'Configurar OpenCode + free',
     project: 'jarvis-app',
     time: '2h',
     status: 'concluída',
@@ -145,12 +145,12 @@ export const MOCK_VOICE_TRANSCRIPT: VoiceEntry[] = [
   {
     id: 'v2',
     speaker: 'assistant',
-    text: 'Rodando bun test no FilaDoDia… 24 testes passaram, nenhum falhou.',
+    text: 'Status do OpenCode verificado. Tudo pronto.',
   },
   {
     id: 'v3',
     speaker: 'user',
-    text: 'Perfeito. Agora abre o chat com o resumo.',
+    text: 'Perfeito. Agora abre o chat com o OpenCode.',
   },
   {
     id: 'v4',
@@ -160,8 +160,8 @@ export const MOCK_VOICE_TRANSCRIPT: VoiceEntry[] = [
 ];
 
 export const MOCK_VOICE_SUGGESTIONS = [
-  'Rodar testes',
-  'Status do OmniRoute',
+  'Executar comando',
+  'Status do OpenCode',
   'Abrir terminal',
   'Resumir última sessão',
 ];
