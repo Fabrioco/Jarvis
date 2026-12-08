@@ -64,6 +64,26 @@ export type ChatMessageItem = {
   [key: string]: unknown;
 };
 
+export type ChatRequest = {
+  model?: string;
+  messages: { role: string; content: string }[];
+  stream?: boolean;
+};
+
+export type ChatResponse = {
+  id?: string;
+  object?: string;
+  created?: number;
+  model?: string;
+  choices?: {
+    index?: number;
+    message?: { role?: string; content?: string };
+    delta?: { role?: string; content?: string };
+    finish_reason?: string | null;
+  }[];
+  [key: string]: unknown;
+};
+
 const DEFAULT_TIMEOUT_MS = 10000;
 
 function normalizeGatewayUrl(input: string): string {
@@ -76,7 +96,41 @@ function buildUrl(baseUrl: string, path: string): string {
   return `${base}${normalizedPath}`;
 }
 
-function buildHeaders(token?: string, managementToken?: string, extra?: Record<string, string>, hasBody?: boolean): Record<string, string> {
+const base64Chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+
+function base64Encode(input: string): string {
+  let output = '';
+  // Converte string para array de bytes (ASCII/UTF-8 simples)
+  const bytes: number[] = [];
+  for (let i = 0; i < input.length; i++) {
+    bytes.push(input.charCodeAt(i));
+  }
+
+  for (let i = 0; i < bytes.length; i += 3) {
+    const b1 = bytes[i];
+    const b2 = bytes[i + 1];
+    const b3 = bytes[i + 2];
+    const triplet = (b1 << 16) | ((b2 ?? 0) << 8) | (b3 ?? 0);
+    output += base64Chars[(triplet >>> 18) & 0x3f];
+    output += base64Chars[(triplet >>> 12) & 0x3f];
+    output += base64Chars[(triplet >>> 6) & 0x3f];
+    output += base64Chars[triplet & 0x3f];
+  }
+  const pad = bytes.length % 3;
+  if (pad === 1) {
+    output = output.slice(0, -2) + '==';
+  } else if (pad === 2) {
+    output = output.slice(0, -1) + '=';
+  }
+  return output;
+}
+
+function basicAuthHeader(username: string, password: string): string {
+  const credentials = `${username}:${password}`;
+  return `Basic ${base64Encode(credentials)}`;
+}
+
+function buildHeaders(token?: string, password?: string, extra?: Record<string, string>, hasBody?: boolean): Record<string, string> {
   const headers: Record<string, string> = {
     Accept: 'application/json',
     'bypass-tunnel-reminder': '1',
@@ -85,11 +139,11 @@ function buildHeaders(token?: string, managementToken?: string, extra?: Record<s
   if (hasBody && !headers['Content-Type']) {
     headers['Content-Type'] = 'application/json';
   }
-  const trimmedManagementToken = (managementToken || '').trim();
   const trimmedToken = (token || '').trim();
-  // Endpoints de management (/api/*) usam o management token quando disponível.
-  if (trimmedManagementToken) {
-    headers.Authorization = `Bearer ${trimmedManagementToken}`;
+  const trimmedPassword = (password || '').trim();
+  // OpenCode na porta 49374 usa Basic Auth com usuário "opencode" e senha.
+  if (trimmedPassword) {
+    headers.Authorization = basicAuthHeader('opencode', trimmedPassword);
   } else if (trimmedToken) {
     headers.Authorization = `Bearer ${trimmedToken}`;
   }
@@ -101,7 +155,7 @@ async function resolveConnection(connection?: Partial<AuthConnection>): Promise<
   return {
     gatewayUrl: normalizeGatewayUrl(connection?.gatewayUrl ?? stored.gatewayUrl),
     token: ((connection?.token ?? stored.token) || '').trim(),
-    managementToken: ((connection?.managementToken ?? stored.managementToken) || '').trim(),
+    password: ((connection?.password ?? stored.password) || '').trim(),
   };
 }
 
@@ -146,7 +200,7 @@ export async function gatewayFetch(path: string, options: GatewayRequestOptions 
   try {
     const response = await fetch(url, {
       method,
-      headers: buildHeaders(resolved.token, resolved.managementToken, headers, body !== undefined),
+      headers: buildHeaders(resolved.token, resolved.password, headers, body !== undefined),
       body: body === undefined ? undefined : JSON.stringify(body),
       signal: controller.signal,
     });
@@ -211,7 +265,8 @@ export async function testGatewayConnection(
     };
   }
 
-  const endpoints = ['/api/health', '/health', '/v1/models'];
+  // Endpoints conhecidos do OpenCode para health check
+  const endpoints = ['/v1/models', '/api/sessions', '/api/health', '/health'];
   let lastStatus: number | undefined;
   let lastEndpoint: string | undefined;
 
@@ -233,7 +288,7 @@ export async function testGatewayConnection(
           authOk: true,
           status: res.status,
           endpoint,
-          message: 'O gateway respondeu com sucesso.',
+          message: 'O OpenCode respondeu com sucesso.',
         };
       }
 
@@ -244,7 +299,7 @@ export async function testGatewayConnection(
           authOk: false,
           status: res.status,
           endpoint,
-          message: `O servidor respondeu (${res.status}), mas o token foi recusado. Confira o token.`,
+          message: `O servidor respondeu (${res.status}), mas a senha foi recusada. Confira a senha de acesso.`,
         };
       }
       // status diferente (404/5xx): tenta próximo endpoint conhecido
@@ -257,8 +312,8 @@ export async function testGatewayConnection(
           endpoint,
           message:
             err.kind === 'timeout'
-              ? 'Tempo limite ao conectar ao gateway. Verifique a URL e a rede.'
-              : 'Não foi possível conectar ao gateway. Verifique a URL e a rede.',
+              ? 'Tempo limite ao conectar ao OpenCode. Verifique a URL e a rede.'
+              : 'Não foi possível conectar ao OpenCode. Verifique a URL e a rede.',
         };
       }
       lastEndpoint = endpoint;
@@ -271,12 +326,12 @@ export async function testGatewayConnection(
     authOk: false,
     status: lastStatus,
     endpoint: lastEndpoint,
-    message: `O gateway respondeu com status ${lastStatus ?? 'desconhecido'}. Verifique a URL e o serviço.`,
+    message: `O OpenCode respondeu com status ${lastStatus ?? 'desconhecido'}. Verifique a URL e o serviço.`,
   };
 }
 
 export async function getGatewayHealth(connection?: Partial<AuthConnection>): Promise<HealthResponse> {
-  return gatewayJson<HealthResponse>('/api/health', { method: 'GET', connection, timeoutMs: 5000 });
+  return gatewayJson<HealthResponse>('/v1/models', { method: 'GET', connection, timeoutMs: 5000 });
 }
 
 export type SessionsResponse = {
@@ -285,7 +340,7 @@ export type SessionsResponse = {
   [key: string]: unknown;
 };
 
-// Endpoints abaixo serão confirmados/ajustados nas próximas etapas (sessões/chat reais).
+// Endpoints do OpenCode para sessões reais.
 export async function listSessions(connection?: Partial<AuthConnection>): Promise<SessionsResponse> {
   return gatewayJson<SessionsResponse>('/api/sessions', { method: 'GET', connection });
 }
@@ -296,4 +351,17 @@ export async function listSessionMessages(
 ): Promise<ChatMessageItem[]> {
   const id = encodeURIComponent(sessionId);
   return gatewayJson<ChatMessageItem[]>(`/api/sessions/${id}/messages`, { method: 'GET', connection });
+}
+
+// Envia uma mensagem para o OpenCode e recebe a resposta do agente.
+export async function sendChatMessage(
+  request: ChatRequest,
+  connection?: Partial<AuthConnection>,
+): Promise<ChatResponse> {
+  return gatewayJson<ChatResponse>('/v1/chat/completions', {
+    method: 'POST',
+    connection,
+    body: request,
+    timeoutMs: 60000,
+  });
 }

@@ -48,7 +48,7 @@ function mapRawSession(raw: RawSession): JarvisSession {
 }
 
 export function useSessions() {
-  const { gatewayUrl, token, managementToken } = useAuth();
+  const { gatewayUrl, token, password } = useAuth();
   const [sessions, setSessions] = useState<JarvisSession[]>(MOCK_SESSIONS);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -58,7 +58,7 @@ export function useSessions() {
     setIsLoading(true);
     setError(null);
     try {
-      const raw = await listSessions({ gatewayUrl, token, managementToken });
+      const raw = await listSessions({ gatewayUrl, token, password });
       const mapped = ((raw.sessions || []) as unknown as RawSession[]).map(mapRawSession);
       if (mountedRef.current) {
         if (mapped.length > 0) {
@@ -81,7 +81,7 @@ export function useSessions() {
         setIsLoading(false);
       }
     }
-  }, [gatewayUrl, token, managementToken]);
+  }, [gatewayUrl, token, password]);
 
   useEffect(() => {
     mountedRef.current = true;

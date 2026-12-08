@@ -4,13 +4,13 @@ import * as SecureStore from 'expo-secure-store';
 export type AuthConnection = {
   gatewayUrl: string;
   token: string;
-  managementToken?: string;
+  password?: string;
 };
 
 type AuthContextValue = {
   gatewayUrl: string;
   token: string;
-  managementToken: string;
+  password: string;
   isLoading: boolean;
   isConfigured: boolean;
   isAuthenticated: boolean;
@@ -20,11 +20,11 @@ type AuthContextValue = {
 };
 
 const STORAGE_KEY = 'jarvis_connection_v1';
-const DEFAULT_GATEWAY_URL = 'http://127.0.0.1:20128';
-const DEFAULT_MANAGEMENT_TOKEN = 'sk_omniroute';
+const DEFAULT_GATEWAY_URL = 'http://100.84.252.13:20128';
+const DEFAULT_PASSWORD = 'CyTGdiditKPqda21q91idQyqjVQVl3rByw4rHrmTTlE';
 const LEGACY_GATEWAY_KEY = 'gateway_url';
 const LEGACY_TOKEN_KEY = 'auth_token';
-const LEGACY_MANAGEMENT_TOKEN_KEY = 'management_token';
+const LEGACY_PASSWORD_KEY = 'password';
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
@@ -36,7 +36,7 @@ function normalizeGatewayUrl(input: string): string {
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [gatewayUrl, setGatewayUrl] = useState(DEFAULT_GATEWAY_URL);
   const [token, setToken] = useState('');
-  const [managementToken, setManagementToken] = useState(DEFAULT_MANAGEMENT_TOKEN);
+  const [password, setPassword] = useState(DEFAULT_PASSWORD);
   const [isLoading, setIsLoading] = useState(true);
 
   const refresh = useCallback(async () => {
@@ -47,22 +47,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         const parsed = JSON.parse(raw) as Partial<AuthConnection>;
         setGatewayUrl(normalizeGatewayUrl(parsed.gatewayUrl || DEFAULT_GATEWAY_URL));
         setToken((parsed.token || '').trim());
-        setManagementToken((parsed.managementToken || DEFAULT_MANAGEMENT_TOKEN).trim());
+        setPassword((parsed.password || DEFAULT_PASSWORD).trim());
         return;
       }
 
       // Migration from legacy keys used by older hooks
       const legacyGateway = (await SecureStore.getItemAsync(LEGACY_GATEWAY_KEY)) || DEFAULT_GATEWAY_URL;
       const legacyToken = (await SecureStore.getItemAsync(LEGACY_TOKEN_KEY)) || '';
-      const legacyMgmtToken = (await SecureStore.getItemAsync(LEGACY_MANAGEMENT_TOKEN_KEY)) || DEFAULT_MANAGEMENT_TOKEN;
+      const legacyPassword = (await SecureStore.getItemAsync(LEGACY_PASSWORD_KEY)) || DEFAULT_PASSWORD;
       const migrated = {
         gatewayUrl: normalizeGatewayUrl(legacyGateway),
         token: legacyToken.trim(),
-        managementToken: legacyMgmtToken.trim(),
+        password: legacyPassword.trim(),
       };
       setGatewayUrl(migrated.gatewayUrl);
       setToken(migrated.token);
-      setManagementToken(migrated.managementToken);
+      setPassword(migrated.password);
       await SecureStore.setItemAsync(STORAGE_KEY, JSON.stringify(migrated));
     } catch (err) {
       console.error('[auth] failed to load connection', err);
@@ -84,10 +84,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const normalized: AuthConnection = {
       gatewayUrl: normalizeGatewayUrl(next.gatewayUrl),
       token: (next.token || '').trim(),
-      managementToken: (next.managementToken || DEFAULT_MANAGEMENT_TOKEN).trim(),
+      password: (next.password || DEFAULT_PASSWORD).trim(),
     };
 
-    const mgmtToken = normalized.managementToken || DEFAULT_MANAGEMENT_TOKEN;
+    const pwd = normalized.password || DEFAULT_PASSWORD;
 
     await SecureStore.setItemAsync(STORAGE_KEY, JSON.stringify(normalized));
     // keep legacy keys in sync during migration period
@@ -97,33 +97,33 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     } else {
       await SecureStore.deleteItemAsync(LEGACY_TOKEN_KEY);
     }
-    if (mgmtToken && mgmtToken !== DEFAULT_MANAGEMENT_TOKEN) {
-      await SecureStore.setItemAsync(LEGACY_MANAGEMENT_TOKEN_KEY, mgmtToken);
+    if (pwd && pwd !== DEFAULT_PASSWORD) {
+      await SecureStore.setItemAsync(LEGACY_PASSWORD_KEY, pwd);
     } else {
-      await SecureStore.deleteItemAsync(LEGACY_MANAGEMENT_TOKEN_KEY);
+      await SecureStore.deleteItemAsync(LEGACY_PASSWORD_KEY);
     }
 
     setGatewayUrl(normalized.gatewayUrl);
     setToken(normalized.token);
-    setManagementToken(mgmtToken);
+    setPassword(pwd);
   }, []);
 
   const logout = useCallback(async () => {
     await SecureStore.deleteItemAsync(STORAGE_KEY);
     await SecureStore.deleteItemAsync(LEGACY_TOKEN_KEY);
-    await SecureStore.deleteItemAsync(LEGACY_MANAGEMENT_TOKEN_KEY);
+    await SecureStore.deleteItemAsync(LEGACY_PASSWORD_KEY);
     // keep gateway url? clear to default for clean state
     await SecureStore.deleteItemAsync(LEGACY_GATEWAY_KEY);
     setGatewayUrl(DEFAULT_GATEWAY_URL);
     setToken('');
-    setManagementToken(DEFAULT_MANAGEMENT_TOKEN);
+    setPassword(DEFAULT_PASSWORD);
   }, []);
 
   const value = useMemo<AuthContextValue>(
     () => ({
       gatewayUrl,
       token,
-      managementToken,
+      password,
       isLoading,
       isConfigured: Boolean(gatewayUrl),
       isAuthenticated: Boolean(token),
@@ -131,7 +131,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       logout,
       refresh,
     }),
-    [gatewayUrl, token, managementToken, isLoading, saveConnection, logout, refresh],
+    [gatewayUrl, token, password, isLoading, saveConnection, logout, refresh],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
@@ -153,13 +153,19 @@ export async function getStoredConnection(): Promise<AuthConnection> {
       return {
         gatewayUrl: normalizeGatewayUrl(parsed.gatewayUrl || DEFAULT_GATEWAY_URL),
         token: (parsed.token || '').trim(),
+        password: (parsed.password || DEFAULT_PASSWORD).trim(),
       };
     }
 
     const legacyGateway = (await SecureStore.getItemAsync(LEGACY_GATEWAY_KEY)) || DEFAULT_GATEWAY_URL;
     const legacyToken = (await SecureStore.getItemAsync(LEGACY_TOKEN_KEY)) || '';
-    return { gatewayUrl: normalizeGatewayUrl(legacyGateway), token: legacyToken.trim() };
+    const legacyPassword = (await SecureStore.getItemAsync(LEGACY_PASSWORD_KEY)) || DEFAULT_PASSWORD;
+    return {
+      gatewayUrl: normalizeGatewayUrl(legacyGateway),
+      token: legacyToken.trim(),
+      password: legacyPassword.trim(),
+    };
   } catch {
-    return { gatewayUrl: DEFAULT_GATEWAY_URL, token: '' };
+    return { gatewayUrl: DEFAULT_GATEWAY_URL, token: '', password: DEFAULT_PASSWORD };
   }
 }

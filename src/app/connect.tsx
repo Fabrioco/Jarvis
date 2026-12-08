@@ -13,13 +13,13 @@ import { SEMANTIC_HEX } from '@/components/jarvis/theme';
 
 export default function ConnectScreen() {
   const router = useRouter();
-  const { gatewayUrl: savedGatewayUrl, token: savedToken, managementToken: savedManagementToken, isLoading, saveConnection } = useAuth();
+  const { gatewayUrl: savedGatewayUrl, token: savedToken, password: savedPassword, isLoading, saveConnection } = useAuth();
   const { mode } = useTheme();
   const hex = SEMANTIC_HEX[mode];
 
   const [gatewayUrl, setGatewayUrl] = React.useState(savedGatewayUrl);
   const [token, setToken] = React.useState(savedToken);
-  const [managementToken, setManagementToken] = React.useState(savedManagementToken);
+  const [password, setPassword] = React.useState(savedPassword);
   const [testing, setTesting] = React.useState(false);
   const [saving, setSaving] = React.useState(false);
   const [dialog, setDialog] = React.useState<{ title: string; message: string; tone: 'default' | 'success' | 'danger' } | null>(null);
@@ -30,20 +30,20 @@ export default function ConnectScreen() {
     const t = setTimeout(() => {
       setGatewayUrl((prev) => (prev === savedGatewayUrl ? prev : savedGatewayUrl));
       setToken((prev) => (prev === savedToken ? prev : savedToken));
-      setManagementToken((prev) => (prev === savedManagementToken ? prev : savedManagementToken));
+      setPassword((prev) => (prev === savedPassword ? prev : savedPassword));
     }, 0);
     return () => clearTimeout(t);
-  }, [isLoading, savedGatewayUrl, savedToken, savedManagementToken]);
+  }, [isLoading, savedGatewayUrl, savedToken, savedPassword]);
 
   const handleTest = async () => {
     const url = gatewayUrl.trim().replace(/\/+$/, '');
     if (!url) {
-      setDialog({ title: 'URL obrigatória', message: 'Informe a URL do gateway para testar a conexão.', tone: 'danger' });
+      setDialog({ title: 'URL obrigatória', message: 'Informe a URL do OpenCode para testar a conexão.', tone: 'danger' });
       return;
     }
     setTesting(true);
     try {
-      const result = await testGatewayConnection({ gatewayUrl: url, token: token.trim(), managementToken: managementToken.trim() });
+      const result = await testGatewayConnection({ gatewayUrl: url, token: token.trim(), password: password.trim() });
       if (result.ok) {
         setDialog({ title: 'Gateway conectado', message: result.message, tone: 'success' });
       } else if (result.reachable && !result.authOk) {
@@ -52,7 +52,7 @@ export default function ConnectScreen() {
         setDialog({ title: 'Falha ao conectar', message: result.message, tone: 'danger' });
       }
     } catch {
-      setDialog({ title: 'Erro de conexão', message: 'Não foi possível conectar ao gateway. Verifique a URL e a rede.', tone: 'danger' });
+      setDialog({ title: 'Erro de conexão', message: 'Não foi possível conectar ao OpenCode. Verifique a URL e a rede.', tone: 'danger' });
     } finally {
       setTesting(false);
     }
@@ -61,9 +61,9 @@ export default function ConnectScreen() {
   const handleSave = async () => {
     const url = gatewayUrl.trim().replace(/\/+$/, '');
     const nextToken = token.trim();
-    const nextManagementToken = managementToken.trim() || 'sk_omniroute';
+    const nextPassword = password.trim() || 'CyTGdiditKPqda21q91idQyqjVQVl3rByw4rHrmTTlE';
     if (!url) {
-      setDialog({ title: 'URL obrigatória', message: 'Informe a URL do gateway.', tone: 'danger' });
+      setDialog({ title: 'URL obrigatória', message: 'Informe a URL do OpenCode.', tone: 'danger' });
       return;
     }
     if (!nextToken) {
@@ -73,7 +73,7 @@ export default function ConnectScreen() {
 
     setSaving(true);
     try {
-      await saveConnection({ gatewayUrl: url, token: nextToken, managementToken: nextManagementToken });
+      await saveConnection({ gatewayUrl: url, token: nextToken, password: nextPassword });
       router.replace('/jarvis');
     } catch {
       setDialog({ title: 'Erro ao salvar', message: 'Não foi possível salvar a conexão neste dispositivo.', tone: 'danger' });
@@ -103,7 +103,7 @@ export default function ConnectScreen() {
               <TextInput
                 value={gatewayUrl}
                 onChangeText={setGatewayUrl}
-                placeholder="http://127.0.0.1:20128"
+                placeholder="http://100.84.252.13:20128"
                 placeholderTextColor={hex['fg-muted']}
                 autoCapitalize="none"
                 autoCorrect={false}
@@ -134,13 +134,13 @@ export default function ConnectScreen() {
           </View>
 
           <View>
-            <Text className="mb-2 text-xs font-semibold uppercase tracking-wider text-fg-muted">Management Token (opcional)</Text>
+            <Text className="mb-2 text-xs font-semibold uppercase tracking-wider text-fg-muted">Senha de acesso</Text>
             <View className="flex-row items-center rounded-xl border border-border bg-bg/60 px-3">
               <Ionicons name="shield-outline" size={16} color={hex['fg-muted']} />
               <TextInput
-                value={managementToken}
-                onChangeText={setManagementToken}
-                placeholder="sk_omniroute"
+                value={password}
+                onChangeText={setPassword}
+                placeholder="senha do OpenCode"
                 placeholderTextColor={hex['fg-muted']}
                 autoCapitalize="none"
                 autoCorrect={false}
@@ -149,7 +149,7 @@ export default function ConnectScreen() {
               />
             </View>
             <MonoText className="mt-2 text-[10px] text-fg-muted/70">
-              Usado em endpoints de administração (/api/*). Padrão: sk_omniroute.
+              Senha de autenticação do OpenCode (Basic Auth). Padrão salva automaticamente.
             </MonoText>
           </View>
 
@@ -178,7 +178,7 @@ export default function ConnectScreen() {
 
         <View className="rounded-xl border border-border bg-surface/50 px-4 py-3">
           <Text className="text-[11px] leading-relaxed text-fg-muted">
-            Dica: se o gateway OpenCode estiver na sua máquina, use o IP da rede local ou Tailscale (ex.: http://100.x.x.x:20128).
+            Dica: se o OpenCode estiver na sua máquina, use o IP da rede local ou Tailscale (ex.: http://100.x.x.x:20128).
           </Text>
         </View>
       </ScrollView>
